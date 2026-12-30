@@ -204,7 +204,7 @@
     }
   </style>
 </head>
-<body class="app-shell min-h-screen flex flex-col">
+<body class="app-shell min-h-screen flex flex-col overflow-x-hidden">
 
   <!-- TOP APP BAR -->
   <header class="bg-slate-950/95 backdrop-blur-md text-white sticky top-0 z-40 border-b border-white/10">
@@ -553,7 +553,13 @@
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Select Rotation</label>
-                <select id="setupRotationSelect" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+                <div class="flex items-center gap-2">
+                  <select id="setupRotationSelect" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+                  <select id="setupStartRotNum" title="Starting Rotation" class="w-20 bg-white border border-slate-200 rounded-xl px-2 py-2.5 text-sm font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="1" selected>R1</option><option value="2">R2</option><option value="3">R3</option>
+                    <option value="4">R4</option><option value="5">R5</option><option value="6">R6</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -738,6 +744,18 @@
             </div>
           </div>
         </div>
+        <div id="guestNextSetOverlay" class="hidden absolute inset-0 z-30 rounded-2xl bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl px-5 py-4 shadow-2xl flex items-center gap-3">
+            <svg class="w-5 h-5 animate-spin text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <div>
+              <p class="text-sm font-extrabold text-slate-900">Coach is setting up the next set...</p>
+              <p class="text-[11px] font-medium text-slate-500">The new set will begin shortly.</p>
+            </div>
+          </div>
+        </div>
         <!-- Interactive Court Column -->
         <div id="liveCourtCol" class="sm:col-span-7 flex flex-col">
           <div class="glass-card border-2 team-outline-card rounded-2xl p-3 h-full flex flex-col justify-between">
@@ -768,9 +786,14 @@
                   <span id="subsTakenBadge" class="h-7 px-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold text-indigo-700 flex items-center justify-center whitespace-nowrap">Substitutions Taken: 0</span>
                   <button type="button" onclick="adjustSubsTaken(1)" title="Add 1 substitution" class="w-6 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-extrabold flex items-center justify-center transition">+</button>
                 </div>
-                <button onclick="openRotateConfirmModal()" style="background-color: color-mix(in srgb, var(--team-primary, #4f46e5) 22%, #ffffff); color: var(--team-primary, #4f46e5); border: 2px solid var(--team-primary, #4f46e5);" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center justify-center justify-self-end gap-1 whitespace-nowrap shrink-0">
-                  ↻ Rotate
-                </button>
+                <div class="flex items-center justify-end justify-self-end gap-1 shrink-0">
+                  <button type="button" onclick="rotateBackOne()" title="Go back 1 rotation" style="background-color: color-mix(in srgb, var(--team-primary, #4f46e5) 14%, #ffffff); color: var(--team-primary, #4f46e5); border: 2px solid var(--team-primary, #4f46e5);" class="h-7 px-2 rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center justify-center whitespace-nowrap">
+                    ↺ -1
+                  </button>
+                  <button onclick="openRotateConfirmModal()" style="background-color: color-mix(in srgb, var(--team-primary, #4f46e5) 22%, #ffffff); color: var(--team-primary, #4f46e5); border: 2px solid var(--team-primary, #4f46e5);" class="h-7 px-2.5 rounded-lg text-[11px] font-extrabold shadow-sm transition flex items-center justify-center gap-1 whitespace-nowrap">
+                    ↻ Rotate
+                  </button>
+                </div>
               </div>
 
               <!-- Offline Guest Roster List (replaces court when Guest is offline) -->
@@ -1001,8 +1024,14 @@
         </div>
       </div>
       <div id="nextSetRotationConfirmBox" class="text-left bg-white/90 text-slate-900 border border-slate-200 rounded-2xl p-3 space-y-2">
-        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Confirm Rotation for Next Set (Starts at R1)</label>
-        <select id="nextSetRotationSelect" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"></select>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Confirm Rotation &amp; Starting Spot for Next Set</label>
+        <div class="flex items-center gap-2">
+          <select id="nextSetRotationSelect" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"></select>
+          <select id="nextSetStartRotNum" title="Starting Rotation" class="w-20 bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs font-extrabold text-slate-800 text-center">
+            <option value="1" selected>R1</option><option value="2">R2</option><option value="3">R3</option>
+            <option value="4">R4</option><option value="5">R5</option><option value="6">R6</option>
+          </select>
+        </div>
         <div id="decidingSetOptionsBox" class="hidden pt-1 space-y-2 border-t border-slate-100">
           <div>
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Points to Win</label>
@@ -1309,6 +1338,13 @@
           <span>Digging</span>
         </label>
       </div>
+      <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+        <span class="text-xs font-extrabold text-slate-700">Starting Rotation</span>
+        <select id="schedStartRotNum" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-extrabold text-slate-900">
+          <option value="1" selected>R1</option><option value="2">R2</option><option value="3">R3</option>
+          <option value="4">R4</option><option value="5">R5</option><option value="6">R6</option>
+        </select>
+      </div>
       <div class="flex gap-2.5 pt-1">
         <button type="button" onclick="closeStartScheduledCatModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
         <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md">Start Match →</button>
@@ -1464,6 +1500,37 @@
         <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md">Enter Waiting Room →</button>
       </div>
     </form>
+  </div>
+
+  <div id="coachControlModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+      </div>
+      <div>
+        <h3 class="text-lg font-extrabold text-slate-900">Coach Already in Match</h3>
+        <p id="coachControlModalDesc" class="text-xs text-slate-600 mt-1">Another coach is already running rotations, subs, and timeouts for this match.</p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="chooseCoachControlRole(false)" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+          Join as Stat-Taking Coach
+        </button>
+        <button type="button" onclick="chooseCoachControlRole(true)" class="w-full py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+          Take Coach Controls (Rotations &amp; Subs)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="offlineReassignModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">Stat Taker Offline</h3>
+      <p id="offlineReassignDesc" class="text-xs text-slate-600 mt-1">This stat taker appears to be offline and may not receive the category change right away.</p>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="closeOfflineReassignModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
+        <button type="button" onclick="confirmOfflineReassign()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md">Change Anyway</button>
+      </div>
+    </div>
   </div>
 
   <div id="reclaimGuestModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -2061,8 +2128,10 @@
           role: payload.role || 'COACH',
           email: payload.email || '',
           category: fbNormalizeCat(payload.category, 'ALL'),
+          online: true,
           joinedAt: new Date().toISOString()
         });
+        try { ref.child('online').onDisconnect().set(false); } catch (_) {}
         const parts = fbObjToArr((await fbDb.ref('matchParticipants/' + matchId).once('value')).val());
         return { ok: true, participants: parts };
       },
@@ -2681,6 +2750,14 @@
       navigate('live');
       if (state.currentUser && state.currentUser.role === 'COACH') {
         state.myParticipantId = 'CP-' + (state.currentUser.id || state.currentUser.email);
+        if (state.match.leadCoachId && state.match.leadCoachId !== state.myParticipantId) {
+          const desc = document.getElementById('coachControlModalDesc');
+          if (desc) desc.textContent = `${state.match.leadCoachName || 'Another coach'} is currently running rotations, subs, and timeouts for this match.`;
+          document.getElementById('coachControlModal').classList.remove('hidden');
+        } else {
+          state.match.leadCoachId = state.myParticipantId;
+          state.match.leadCoachName = state.currentUser.name || 'Coach';
+        }
         registerCurrentParticipantInMatch();
       }
       startLiveMatchSync();
@@ -3099,6 +3176,54 @@
       }
     }
 
+    function rotateBackOne() {
+      if (!hasCoachControls()) return;
+      const team = getActiveTeam();
+      if (!team) return;
+      ensureTeamRotationSets(team);
+      const prevNum = normalizeLiveRotationNum(state.match.rotationNum || 1);
+      const backNum = prevNum <= 1 ? 6 : prevNum - 1;
+      const beforeCourt = { ...state.courtPositions };
+      const beforeSelected = state.selectedPlayerId;
+      const beforeSubs = state.match.subsTaken || 0;
+      const beforePending = state.match.pendingServeSub ? JSON.parse(JSON.stringify(state.match.pendingServeSub)) : null;
+      const beforeReady = Boolean(state.match.serveSubReadyForLoss);
+
+      state.match.rotationNum = backNum;
+      applyRotationToLiveCourt(team, state.match.rotationSetId, backNum, null);
+      state.liveCourtOverlayMode = null;
+      state.liveCourtCustomCoords = null;
+
+      state.flowHistory.push({
+        kind: 'ROTATE',
+        beforeRot: prevNum,
+        afterRot: backNum,
+        beforeCourt,
+        afterCourt: { ...state.courtPositions },
+        beforeSelected,
+        afterSelected: state.selectedPlayerId,
+        beforeSubs,
+        afterSubs: state.match.subsTaken || 0,
+        beforePending,
+        afterPending: state.match.pendingServeSub ? JSON.parse(JSON.stringify(state.match.pendingServeSub)) : null,
+        beforeReady,
+        afterReady: Boolean(state.match.serveSubReadyForLoss),
+        beforePhase: state.rallyPhase,
+        afterPhase: state.rallyPhase,
+        beforeStep: state.statStep,
+        afterStep: state.statStep,
+        beforeOverlay: null,
+        afterOverlay: null,
+        beforeCustomCoords: null,
+        afterCustomCoords: null
+      });
+      state.redoStack = [];
+      persistActiveMatch();
+      updateUndoButton();
+      renderCourtAndBench();
+      showToast(`Went back to ${formatRotationLabel(backNum)}`);
+    }
+
     function startLiveMatch(e) {
       e.preventDefault();
       const teamId = document.getElementById('setupTeamSelect').value;
@@ -3112,6 +3237,7 @@
       }
       const startFourFour = document.getElementById('setupStartFourFour').checked;
       const initScore = startFourFour ? 4 : 0;
+      const startRotNum = normalizeLiveRotationNum(parseInt(document.getElementById('setupStartRotNum')?.value, 10) || 1);
 
       state.match = {
         gameId: generateMatchId(),
@@ -3124,7 +3250,9 @@
         teamSetsWon: 0, oppSetsWon: 0,
         startedAtFourFour: startFourFour,
         opponentColor: oppColorInput.value,
-        rotationSetId: rotationSetId, rotationNum: 1,
+        rotationSetId: rotationSetId, rotationNum: startRotNum,
+        leadCoachId: state.currentUser ? ('CP-' + (state.currentUser.id || state.currentUser.email)) : '',
+        leadCoachName: state.currentUser ? state.currentUser.name : '',
         subsTaken: 0, setFirstPossession: null, oppStreak: 0,
         decidingTarget: 15, decidingStartFourFour: false,
         pendingServeSub: null,
@@ -3146,7 +3274,7 @@
       state.liveCourtCustomCoords = null;
       state.courtPositions = { Z1: null, Z2: null, Z3: null, Z4: null, Z5: null, Z6: null };
 
-      if (rotationSetId) applyRotationToLiveCourt(team, rotationSetId, 1, null);
+      if (rotationSetId) applyRotationToLiveCourt(team, rotationSetId, startRotNum, null);
       if (!Object.values(state.courtPositions).some(Boolean)) {
         ['Z4', 'Z3', 'Z2', 'Z5', 'Z6', 'Z1'].forEach((z, idx) => {
           if (team.roster[idx]) state.courtPositions[z] = team.roster[idx].id;
@@ -3363,6 +3491,51 @@
       renderCourtAndBench();
     }
 
+    function dropSubOntoOverlayChip(e, targetPlayerId, targetZoneHint) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!hasCoachControls()) return;
+      let data = {};
+      try { data = JSON.parse(e.dataTransfer.getData('text/plain') || '{}'); } catch (_) {}
+      if (!data.playerId || data.playerId === targetPlayerId) return;
+      if (data.fromZone !== 'BENCH') return;
+
+      const team = getActiveTeam();
+      let zoneKey = targetZoneHint && state.courtPositions[targetZoneHint] ? targetZoneHint : null;
+      if (!zoneKey) {
+        const rotNum = normalizeLiveRotationNum(state.match.rotationNum || 1);
+        zoneKey = Object.keys(state.courtPositions).find(z =>
+          state.courtPositions[z] === targetPlayerId || getEffectiveCourtPlayerId(rotNum, z, state.courtPositions[z]) === targetPlayerId
+        );
+      }
+      if (!zoneKey) return;
+
+      pushCourtUndoSnapshot();
+      const existingOutId = state.courtPositions[zoneKey];
+      const pIn = team.roster.find(p => p.id === data.playerId);
+      const pOut = team.roster.find(p => p.id === existingOutId) || team.roster.find(p => p.id === targetPlayerId);
+      clearSubReplacementForPlayer(data.playerId);
+      if (existingOutId && existingOutId !== data.playerId) {
+        recordSkippedSubReplacement(data.playerId, existingOutId);
+      }
+      state.courtPositions[zoneKey] = data.playerId;
+
+      if (state.liveCourtCustomCoords && state.liveCourtCustomCoords[targetPlayerId]) {
+        state.liveCourtCustomCoords[data.playerId] = { ...state.liveCourtCustomCoords[targetPlayerId] };
+        delete state.liveCourtCustomCoords[targetPlayerId];
+      }
+      if (!isPlayerLibero(pIn) && !isPlayerLibero(pOut)) {
+        state.match.subsTaken = (state.match.subsTaken || 0) + 1;
+        updateSubsTakenUI();
+        showToast(`Sub recorded: #${pIn ? pIn.number : ''} in (Total: ${state.match.subsTaken})`);
+      } else {
+        showToast(`Libero subbed in!`);
+      }
+      state.selectedPlayerId = data.playerId;
+      persistActiveMatch();
+      renderCourtAndBench();
+    }
+
     function dropLiveOverlayPlayer(e) {
       e.preventDefault();
       if (isGuestUser()) return;
@@ -3407,7 +3580,7 @@
               const isSelected = item.player.id === state.selectedPlayerId;
               const outlineColor = item.isLibero ? '#facc15' : primaryColor;
               return `
-                <div draggable="true" ondragstart="state.draggingFreePlayerId='${item.player.id}';" onclick="selectPlayer('${item.player.id}')"
+                <div draggable="true" ondragstart="state.draggingFreePlayerId='${item.player.id}'; dragPlayer(event, '${item.player.id}', '${item.zoneId || 'OVERLAY'}');" ondragover="event.preventDefault(); event.stopPropagation();" ondrop="dropSubOntoOverlayChip(event, '${item.player.id}', '${item.zoneId || ''}')" onclick="selectPlayer('${item.player.id}')"
                      style="left: ${item.x}%; top: ${item.y}%; transform: translate(-50%, -50%); border-color: ${outlineColor};"
                      class="player-chip ${isSelected ? 'selected-on-court bg-brand-600 text-white' : 'bg-white text-slate-900'} absolute z-20 rounded-xl w-[86px] sm:w-[106px] h-[50px] sm:h-[54px] px-2 py-1 shadow-md flex flex-col items-center justify-center border-2">
                   <span class="text-xs font-extrabold leading-none">#${item.player.number}</span>
@@ -4086,6 +4259,7 @@
         }
       } else {
         showToast(`Recorded ${action}`);
+      flashStatRecordedFeedback(action);
       }
     }
 
@@ -4154,6 +4328,7 @@
       renderStatFlow();
       renderRecentFeed();
       updateUndoButton();
+      flashStatRecordedFeedback(`Set (${target})`);
     }
 
     function chooseRootAction(type) {
@@ -4403,6 +4578,12 @@
     function openNextSetModal(isManual) {
       const nextSetNum = state.match.setNumber + 1;
       const team = getActiveTeam();
+      if (state.match && !isGuestUser()) {
+        state.match.isSettingUpNextSet = true;
+        persistActiveMatch();
+      }
+      const startRotSel = document.getElementById('nextSetStartRotNum');
+      if (startRotSel) startRotSel.value = '1';
       const oppColor = state.match.opponentColor || '#64748b';
       const primaryColor = (team && team.primaryColor) || '#4f46e5';
       const card = document.getElementById('nextSetModalCard');
@@ -4497,11 +4678,20 @@
       document.getElementById('nextSetModal').classList.remove('hidden');
     }
 
-    function closeNextSetModal() { document.getElementById('nextSetModal').classList.add('hidden'); }
+    function closeNextSetModal() {
+      document.getElementById('nextSetModal').classList.add('hidden');
+      if (state.match && state.match.isSettingUpNextSet && !isGuestUser()) {
+        state.match.isSettingUpNextSet = false;
+        persistActiveMatch();
+      }
+    }
 
     function advanceToNextSet() {
       const rotSel = document.getElementById('nextSetRotationSelect');
       if (rotSel && rotSel.value) state.match.rotationSetId = rotSel.value;
+      const startRotSel = document.getElementById('nextSetStartRotNum');
+      state.match.nextSetStartRotNum = normalizeLiveRotationNum(parseInt(startRotSel?.value, 10) || 1);
+      state.match.isSettingUpNextSet = false;
       const nextSetNum = state.match.setNumber + 1;
       if (nextSetNum === 3) {
         const targetSel = document.getElementById('decidingSetTargetSelect');
@@ -4535,7 +4725,10 @@
       state.match.oppScore = startScore;
       state.match.subsTaken = 0;
       state.match.oppStreak = 0;
-      state.match.rotationNum = 1;
+      const nextStartRot = normalizeLiveRotationNum(state.match.nextSetStartRotNum || 1);
+      state.match.rotationNum = nextStartRot;
+      state.match.nextSetStartRotNum = 1;
+      state.match.isSettingUpNextSet = false;
       state.match.setFirstPossession = null;
       state.match.pendingServeSub = null;
       state.match.serveSubReadyForLoss = false;
@@ -4545,7 +4738,7 @@
       state.redoStack = [];
       state.courtHistory = [];
       const team = getActiveTeam();
-      if (state.match.rotationSetId && team) applyRotationToLiveCourt(team, state.match.rotationSetId, 1, null);
+      if (state.match.rotationSetId && team) applyRotationToLiveCourt(team, state.match.rotationSetId, nextStartRot, null);
       if (isDeciding) state.rallyPhase = 'NEUTRAL';
       else if (prevFirst === 'SERVING') { state.rallyPhase = 'RECEIVING'; state.liveCourtOverlayMode = 'RECEIVE'; }
       else if (prevFirst === 'RECEIVING') { state.rallyPhase = 'SERVING'; if (state.courtPositions.Z1) state.selectedPlayerId = state.courtPositions.Z1; }
@@ -5104,7 +5297,7 @@
         const coords = (savedCoords && typeof savedCoords.x === 'number' && typeof savedCoords.y === 'number')
           ? savedCoords
           : getDefaultFreeCoordsForZone(z.id, posCode, isReceive);
-        const isDeferredPair = Boolean(z.id === 'Z1' && slot.server === 'out' && slot.outId && slot.inId && slot.outId !== slot.inId);
+        const isDeferredPair = Boolean(!isReceive && z.id === 'Z1' && slot.server === 'out' && slot.outId && slot.inId && slot.outId !== slot.inId);
         const outPlayer = isDeferredPair ? team.roster.find(x => x.id === slot.outId) : null;
         const inPlayer = isDeferredPair ? team.roster.find(x => x.id === slot.inId) : null;
         players.push({
@@ -5397,7 +5590,22 @@
         const isHomeMode = isReturnR1 ? true : state.rotationCourtMode === 'HOME';
         const isReceiveMode = isReturnR1 ? false : state.rotationCourtMode === 'RECEIVE';
         const isBaseMode = isReturnR1 ? false : state.rotationCourtMode === 'BASE';
-        const usedIds = new Set(); Object.values(rot).forEach(s => { if (s.inId) usedIds.add(s.inId); if (s.outId) usedIds.add(s.outId); });
+        const usedIds = new Set();
+        ['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6'].forEach(z => {
+          const s = rot[z] || {};
+          if (isHomeMode) {
+            if (s.inId) usedIds.add(s.inId);
+            if (s.outId) usedIds.add(s.outId);
+          } else if (isBaseMode) {
+            if (s.inId) usedIds.add(s.inId);
+            else if (s.outId) usedIds.add(s.outId);
+            if (z === 'Z1' && s.server === 'out' && s.outId) usedIds.add(s.outId);
+          } else {
+            // RECEIVE mode: only the active receiving player (inId, or outId if no inId) is on court; subbed-out players (including Kloe in Z1) go to bench
+            if (s.inId) usedIds.add(s.inId);
+            else if (s.outId) usedIds.add(s.outId);
+          }
+        });
         const bench = activeTeam.roster.filter(p => !usedIds.has(p.id)).sort((a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0));
 
         const posOptions = ['N/A', 'OH', 'MH', 'S', 'RS', 'L', 'DS'];
@@ -5920,7 +6128,7 @@
           </div>
           <div class="glass-card rounded-2xl p-4 border-t-4" style="border-top-color:${teamPrimary};">
             <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Avg Points / Set</p>
-            <p class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">${avgTeamPts} – ${avgOppPts}</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">${avgTeamPts} vs. ${avgOppPts}</p>
             <p class="text-[11px] font-bold text-slate-500 mt-0.5">Us vs. Opponent</p>
           </div>
           <div class="glass-card rounded-2xl p-4 border-t-4" style="border-top-color:${teamPrimary};">
@@ -6917,20 +7125,28 @@
       return Boolean(state.currentUser && state.currentUser.role === 'GUEST');
     }
 
+    function hasCoachControls() {
+      if (isGuestUser()) return false;
+      if (!state.match || !state.match.leadCoachId || !state.myParticipantId) return true;
+      return state.match.leadCoachId === state.myParticipantId;
+    }
+
     function applyRolePermissionsToLiveUI() {
       const guest = isGuestUser();
+      const isLead = hasCoachControls();
       const sbTeamScore = document.getElementById('sbTeamScore');
       const sbOppScore = document.getElementById('sbOpponentScore');
-      if (sbTeamScore) sbTeamScore.disabled = guest;
-      if (sbOppScore) sbOppScore.disabled = guest;
+      if (sbTeamScore) sbTeamScore.disabled = !isLead;
+      if (sbOppScore) sbOppScore.disabled = !isLead;
 
-      const hideForGuestIds = [
-        'sbCoachActionsCol',
-        'liveCoachControlsRow',
-        'courtUndoBtn',
-        'showAllOptionsBtn'
-      ];
-      hideForGuestIds.forEach(id => {
+      ['liveCoachControlsRow', 'courtUndoBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.toggle('hidden', !isLead);
+          el.style.display = !isLead ? 'none' : '';
+        }
+      });
+      ['sbCoachActionsCol', 'showAllOptionsBtn'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           el.classList.toggle('hidden', guest);
@@ -7033,6 +7249,8 @@
           rotOverlay.classList.toggle('hidden', !(isGuestUser() && Boolean(rm.isRotating)));
         }
         updateGuestTimeoutOverlay(isGuestUser() ? (rm.activeTimeout || null) : null);
+        const nsOverlay = document.getElementById('guestNextSetOverlay');
+        if (nsOverlay) nsOverlay.classList.toggle('hidden', !(isGuestUser() && Boolean(rm.isSettingUpNextSet)));
 
         updateScoreboardUI();
         updateSubsTakenUI();
@@ -7055,12 +7273,17 @@
         }
         if (state.myParticipantId) {
           const me = list.find(p => p.participantId === state.myParticipantId);
-          if (me && me.category && me.category !== state.myStatCategory) {
-            state.myStatCategory = me.category;
+          if (!me && isGuestUser() && list.length > 0) {
+            showToast('You were removed from the match by the coach.');
+            logoutUser();
+            return;
+          }
+          if (me && typeof me.category === 'string' && me.category !== state.myStatCategory) {
+            state.myStatCategory = me.category || 'SERVING';
             state.statStep = 'ROOT';
             state.showAllOptions = false;
             renderStatFlow();
-            showToast(`Your category was updated to ${getCategoryLabel(me.category)}`);
+            showToast(`Coach updated your stats to: ${getCategoryLabel(state.myStatCategory)}`);
           }
         }
       });
@@ -7129,36 +7352,70 @@
               </div>
               <p class="text-[10px] text-slate-500 truncate">${p.email || 'Guest Stat Taker'}</p>
             </div>
-            <div class="flex flex-wrap gap-1 justify-end max-w-[210px]">
-              ${(() => {
-                const otherTaken = new Set();
-                list.forEach(other => {
-                  if (other.participantId === p.participantId) return;
-                  const oCats = parseCategoriesList(other.category);
-                  if (oCats.includes('ALL')) INDIVIDUAL_CAT_IDS.forEach(id => otherTaken.add(id));
-                  else oCats.forEach(id => otherTaken.add(id));
-                });
-                const activeList = parseCategoriesList(p.category);
-                return STAT_CATEGORIES.map(c => {
-                  const isOn = activeList.includes(c.id);
-                  const isBlocked = !isOn && (c.id === 'ALL' ? otherTaken.size > 0 : otherTaken.has(c.id));
-                  const cls = isOn
-                    ? 'bg-brand-600 text-white border-brand-600'
-                    : isBlocked
-                      ? 'bg-slate-100 text-slate-400 border-slate-200 opacity-40 cursor-not-allowed line-through'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-                  return `<button type="button" ${isBlocked ? 'disabled title="Already assigned to another stat taker"' : `onclick="toggleParticipantCategory('${p.participantId}', '${c.id}')"`} class="px-2 py-1 rounded-lg text-[10px] font-extrabold border transition ${cls}">${c.short}</button>`;
-                }).join('');
-              })()}
+            <div class="flex flex-col items-end gap-1.5">
+              <div class="flex flex-wrap gap-1 justify-end max-w-[210px]">
+                ${(() => {
+                  const activeList = parseCategoriesList(p.category);
+                  return STAT_CATEGORIES.map(c => {
+                    const isOn = activeList.includes(c.id);
+                    const cls = isOn
+                      ? 'bg-brand-600 text-white border-brand-600'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-brand-50 hover:border-brand-300';
+                    return `<button type="button" onclick="toggleParticipantCategory('${p.participantId}', '${c.id}')" class="px-2 py-1 rounded-lg text-[10px] font-extrabold border transition ${cls}">${c.short}</button>`;
+                  }).join('');
+                })()}
+              </div>
+              ${!isMe ? `<button type="button" onclick="removeMatchParticipant('${p.participantId}')" class="text-[10px] font-bold text-rose-600 hover:text-rose-800 hover:underline">Remove from match</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
+    let _pendingOfflineReassign = null;
+
+    function chooseCoachControlRole(takeControl) {
+      document.getElementById('coachControlModal').classList.add('hidden');
+      if (takeControl && state.match && state.currentUser) {
+        state.match.leadCoachId = state.myParticipantId;
+        state.match.leadCoachName = state.currentUser.name || 'Coach';
+        persistActiveMatch();
+        showToast('You now have Coach Controls');
+      } else {
+        showToast('Joined as Stat-Taking Coach');
+      }
+      applyRolePermissionsToLiveUI();
+    }
+
+    function closeOfflineReassignModal() {
+      _pendingOfflineReassign = null;
+      document.getElementById('offlineReassignModal').classList.add('hidden');
+    }
+
+    function confirmOfflineReassign() {
+      const req = _pendingOfflineReassign;
+      closeOfflineReassignModal();
+      if (req) executeCategoryTransfer(req.participantId, req.catId, true);
+    }
+
     function toggleParticipantCategory(participantId, catId) {
+      executeCategoryTransfer(participantId, catId, false);
+    }
+
+    function executeCategoryTransfer(participantId, catId, forceOffline) {
       if (isGuestUser() || !state.match || !state.match.gameId) return;
-      const p = (state.matchParticipants || []).find(x => x.participantId === participantId);
+      const list = state.matchParticipants || [];
+      const p = list.find(x => x.participantId === participantId);
+
+      // Check if target or affected participant is offline
+      if (!forceOffline && p && p.online === false && p.participantId !== state.myParticipantId) {
+        _pendingOfflineReassign = { participantId, catId };
+        const desc = document.getElementById('offlineReassignDesc');
+        if (desc) desc.textContent = `${p.name} appears to be offline and may not receive this category change until they reconnect. Change anyway?`;
+        document.getElementById('offlineReassignModal').classList.remove('hidden');
+        return;
+      }
+
       const current = parseCategoriesList(p ? p.category : (participantId === state.myParticipantId ? state.myStatCategory : 'ALL'));
       let nextList;
       if (catId === 'ALL') {
@@ -7176,8 +7433,30 @@
       }
       const nextStr = nextList.join(',');
       if (p) p.category = nextStr;
+
+      // If another participant currently holds any of these newly assigned categories, strip it from them cleanly
+      const newlyClaimed = fbExpandCats(nextStr);
+      list.forEach(other => {
+        if (!other || other.participantId === participantId) return;
+        const otherExpanded = fbExpandCats(other.category);
+        const remaining = otherExpanded.filter(c => !newlyClaimed.includes(c));
+        if (remaining.length !== otherExpanded.length) {
+          const updatedOtherCat = remaining.length > 0 ? remaining.join(',') : '';
+          other.category = updatedOtherCat;
+          fbDb.ref(`matchParticipants/${state.match.gameId}/${other.participantId}/category`).set(updatedOtherCat).catch(() => {});
+        }
+      });
+
       renderStatTakersModalList();
       reassignParticipantCategory(participantId, nextStr);
+    }
+
+    function removeMatchParticipant(participantId) {
+      if (isGuestUser() || !state.match || !state.match.gameId || !participantId) return;
+      const p = (state.matchParticipants || []).find(x => x.participantId === participantId);
+      fbDb.ref(`matchParticipants/${state.match.gameId}/${participantId}`).remove().then(() => {
+        showToast(`Removed ${p ? p.name : 'stat taker'} from match`);
+      }).catch(() => {});
     }
 
     function reassignParticipantCategory(participantId, newCategory) {
@@ -7215,6 +7494,20 @@
           participantId,
           newCategory
         });
+    }
+
+    function flashStatRecordedFeedback(label) {
+      const card = document.querySelector('#liveStatsCol > div');
+      if (card) {
+        card.style.transition = 'box-shadow 0.12s ease, background-color 0.12s ease';
+        card.style.boxShadow = '0 0 0 4px #10b981';
+        card.style.backgroundColor = '#ecfdf5';
+        clearTimeout(flashStatRecordedFeedback._t);
+        flashStatRecordedFeedback._t = setTimeout(() => {
+          card.style.boxShadow = '';
+          card.style.backgroundColor = '';
+        }, 280);
+      }
     }
 
     function showToast(msg) {
@@ -7533,8 +7826,7 @@
         String((state.match && state.match.eventLabel) || '').trim().toLowerCase(),
         endedMatchId
       );
-      const allSched = (state.scheduledMatches || []).filter(m => m.gameId !== endedMatchId);
-      const candidates = sameEvent.length > 0 ? sameEvent : allSched;
+      const candidates = sameEvent;
       const nextBtn = document.getElementById('guestReadyNextMatchBtn');
       const descEl = document.getElementById('guestMatchEndedDesc');
       if (nextBtn) nextBtn.classList.toggle('hidden', candidates.length === 0);
@@ -7570,8 +7862,7 @@
         String((state.match && state.match.eventLabel) || '').trim().toLowerCase(),
         endedId
       );
-      const allSched = (state.scheduledMatches || []).filter(m => m.gameId !== endedId);
-      const candidates = sameEvent.length > 0 ? sameEvent : allSched;
+      const candidates = sameEvent;
       if (candidates.length === 0) {
         showToast('No upcoming scheduled matches found.');
         exitGuestAfterMatch();
@@ -7854,6 +8145,8 @@
       const submitBtn = document.getElementById('enterCourtBtn');
       const box1Title = document.getElementById('setupBoxEventTitle');
       const box2Title = document.getElementById('setupBoxGameTitle');
+      const box1 = document.getElementById('setupBoxEvent');
+      const box2 = document.getElementById('setupBoxGame');
 
       if (mode === 'PRECREATE') {
         if (preBtn) preBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-sm transition';
@@ -7863,6 +8156,8 @@
         if (eventWrap) eventWrap.classList.remove('hidden');
         if (box1Title) box1Title.classList.remove('hidden');
         if (box2Title) box2Title.classList.remove('hidden');
+        if (box1) box1.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5';
+        if (box2) box2.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5';
         if (catWrap) catWrap.classList.add('hidden');
         if (submitBtn) submitBtn.textContent = '+ Save Scheduled Match';
         state.showAllScheduledInSetup = false;
@@ -7874,6 +8169,8 @@
         if (eventWrap) eventWrap.classList.add('hidden');
         if (box1Title) box1Title.classList.add('hidden');
         if (box2Title) box2Title.classList.add('hidden');
+        if (box1) box1.className = 'space-y-4';
+        if (box2) box2.className = 'space-y-4';
         if (catWrap) catWrap.classList.remove('hidden');
         if (submitBtn) submitBtn.textContent = 'Start Match →';
       }
@@ -7957,12 +8254,14 @@
       if (e) e.preventDefault();
       const gameId = _pendingStartScheduledId;
       const chosenCat = getCheckedCategoriesString('schedStartCat', 'ALL');
+      const startRotNum = normalizeLiveRotationNum(parseInt(document.getElementById('schedStartRotNum')?.value, 10) || 1);
       closeStartScheduledCatModal();
       if (!gameId) return;
-      launchScheduledMatchWithCategory(gameId, chosenCat);
+      launchScheduledMatchWithCategory(gameId, chosenCat, startRotNum);
     }
 
-    function launchScheduledMatchWithCategory(gameId, chosenCat) {
+    function launchScheduledMatchWithCategory(gameId, chosenCat, startRotNum = 1) {
+      const initRot = normalizeLiveRotationNum(startRotNum);
       const rec = (state.scheduledMatches || []).find(m => m.gameId === gameId);
       if (!rec) return;
       const team = state.teams.find(t => t.id === rec.teamId);
@@ -7981,7 +8280,9 @@
         teamSetsWon: 0, oppSetsWon: 0,
         startedAtFourFour: Boolean(rec.startedAtFourFour),
         opponentColor: rec.opponentColor || '#64748b',
-        rotationSetId: rec.rotationSetId || null, rotationNum: 1,
+        rotationSetId: rec.rotationSetId || null, rotationNum: initRot,
+        leadCoachId: state.currentUser ? ('CP-' + (state.currentUser.id || state.currentUser.email)) : '',
+        leadCoachName: state.currentUser ? state.currentUser.name : '',
         subsTaken: 0, setFirstPossession: null, oppStreak: 0,
         decidingTarget: 15, decidingStartFourFour: false,
         pendingServeSub: null,
@@ -8003,7 +8304,7 @@
       state.liveCourtCustomCoords = null;
       state.courtPositions = { Z1: null, Z2: null, Z3: null, Z4: null, Z5: null, Z6: null };
 
-      if (rec.rotationSetId) applyRotationToLiveCourt(team, rec.rotationSetId, 1, null);
+      if (rec.rotationSetId) applyRotationToLiveCourt(team, rec.rotationSetId, initRot, null);
       if (!Object.values(state.courtPositions).some(Boolean)) {
         ['Z4', 'Z3', 'Z2', 'Z5', 'Z6', 'Z1'].forEach((z, idx) => {
           if (team.roster[idx]) state.courtPositions[z] = team.roster[idx].id;
