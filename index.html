@@ -713,11 +713,7 @@
             </button>
           </div>
 
-          <div id="sbGuestActionsCol" class="hidden lg:col-span-4 flex flex-row items-center justify-center lg:justify-end gap-1.5 w-full">
-            <button type="button" onclick="openGuestNextMatchPrep()" class="px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-white text-[11px] font-bold transition shadow-sm text-center whitespace-nowrap">
-              Next Match →
-            </button>
-          </div>
+          <div id="sbGuestActionsCol" class="hidden lg:col-span-4"></div>
         </div>
       </div>
 
@@ -1441,10 +1437,8 @@
         <h3 class="text-xl font-extrabold text-slate-900">Match Completed!</h3>
         <p id="guestMatchEndedDesc" class="text-xs text-slate-500 mt-1">The coach has ended this match. What would you like to do next?</p>
       </div>
-      <div class="space-y-2 pt-1">
-        <button type="button" id="guestReadyNextMatchBtn" onclick="openGuestNextMatchPrep()" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md transition">
-          Get Ready for Next Match →
-        </button>
+      <div id="guestEndedNextMatchesList" class="space-y-2 max-h-52 overflow-y-auto text-left"></div>
+      <div class="pt-1">
         <button type="button" onclick="exitGuestAfterMatch()" class="w-full py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
           Exit to Login
         </button>
@@ -1503,13 +1497,39 @@
   </div>
 
   <div id="coachControlModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-      </div>
-      <div>
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="text-center">
         <h3 class="text-lg font-extrabold text-slate-900">Coach Already in Match</h3>
         <p id="coachControlModalDesc" class="text-xs text-slate-600 mt-1">Another coach is already running rotations, subs, and timeouts for this match.</p>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Select Your Stat Categories</label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800">
+            <input type="checkbox" name="secondCoachCat" value="ALL" onchange="handleCategoryCheckboxChange('secondCoachCat', this)" class="w-4 h-4 rounded text-brand-600">
+            <span>All Stats</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800">
+            <input type="checkbox" name="secondCoachCat" value="SERVING" checked onchange="handleCategoryCheckboxChange('secondCoachCat', this)" class="w-4 h-4 rounded text-brand-600">
+            <span>Serving</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800">
+            <input type="checkbox" name="secondCoachCat" value="PASSING" onchange="handleCategoryCheckboxChange('secondCoachCat', this)" class="w-4 h-4 rounded text-brand-600">
+            <span>Passing</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800">
+            <input type="checkbox" name="secondCoachCat" value="SETTING" onchange="handleCategoryCheckboxChange('secondCoachCat', this)" class="w-4 h-4 rounded text-brand-600">
+            <span>Setting</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800">
+            <input type="checkbox" name="secondCoachCat" value="HITTING_BLOCKING" onchange="handleCategoryCheckboxChange('secondCoachCat', this)" class="w-4 h-4 rounded text-brand-600">
+            <span>Hitting &amp; Blocking</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800">
+            <input type="checkbox" name="secondCoachCat" value="DIGGING" onchange="handleCategoryCheckboxChange('secondCoachCat', this)" class="w-4 h-4 rounded text-brand-600">
+            <span>Digging</span>
+          </label>
+        </div>
       </div>
       <div class="space-y-2 pt-1">
         <button type="button" onclick="chooseCoachControlRole(false)" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
@@ -1519,6 +1539,14 @@
           Take Coach Controls (Rotations &amp; Subs)
         </button>
       </div>
+    </div>
+  </div>
+
+  <div id="coachControlNoticeModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl text-center space-y-4">
+      <h3 id="coachControlNoticeTitle" class="text-lg font-extrabold text-slate-900">Coach Controls Updated</h3>
+      <p id="coachControlNoticeDesc" class="text-xs text-slate-600"></p>
+      <button type="button" onclick="document.getElementById('coachControlNoticeModal').classList.add('hidden')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">OK</button>
     </div>
   </div>
 
@@ -2062,7 +2090,7 @@
 
           finalPid = 'GP-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
           finalCat = category;
-          cur[finalPid] = { participantId: finalPid, name: guestName, role: 'GUEST', email: '', category: finalCat, joinedAt: new Date().toISOString() };
+          cur[finalPid] = { participantId: finalPid, name: guestName, role: 'GUEST', email: '', category: finalCat, online: true, joinedAt: new Date().toISOString() };
           txResult = { ok: true, reclaimed: false };
           return cur;
         });
@@ -2275,6 +2303,13 @@
       if (connected) {
         setOfflineMode(false);
         setSyncStatus('Live Cloud Sync', 'OK');
+        if (state.match && state.match.gameId && state.myParticipantId) {
+          const pOnlineRef = fbDb.ref(`matchParticipants/${String(state.match.gameId).toUpperCase()}/${state.myParticipantId}/online`);
+          try {
+            pOnlineRef.onDisconnect().set(false);
+            pOnlineRef.set(true);
+          } catch (_) {}
+        }
       } else {
         _fbOfflineTimer = setTimeout(() => {
           setOfflineMode(true);
@@ -2535,6 +2570,8 @@
       if (eventInput) eventInput.value = '';
       const fourFourChk = document.getElementById('setupStartFourFour');
       if (fourFourChk) fourFourChk.checked = true;
+      const startRotSel = document.getElementById('setupStartRotNum');
+      if (startRotSel) startRotSel.value = '1';
       document.querySelectorAll('input[name="setupCat"]').forEach(cb => {
         cb.checked = (cb.value === 'ALL');
       });
@@ -3475,7 +3512,7 @@
     }
 
     function applyLiveCourtFormation(mode) {
-      if (isGuestUser()) return;
+      if (!hasCoachControls()) return;
       state.liveCourtOverlayMode = mode;
       state.liveCourtCustomCoords = null;
       persistActiveMatch();
@@ -3484,7 +3521,7 @@
     }
 
     function setLiveCourtHomeFormation() {
-      if (isGuestUser()) return;
+      if (!hasCoachControls()) return;
       state.liveCourtOverlayMode = null;
       state.liveCourtCustomCoords = null;
       persistActiveMatch();
@@ -3538,7 +3575,7 @@
 
     function dropLiveOverlayPlayer(e) {
       e.preventDefault();
-      if (isGuestUser()) return;
+      if (!hasCoachControls()) return;
       if (!state.liveCourtOverlayMode || !state.draggingFreePlayerId) return;
       const rect = e.currentTarget.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -3653,7 +3690,7 @@
       const barEl = document.getElementById('liveFormationButtons');
       if (barEl) {
         const activeMode = state.liveCourtOverlayMode || 'HOME';
-        const guest = isGuestUser();
+        const guest = !hasCoachControls();
         const activeBtnStyle = `background-color: ${primaryColor}; color: ${getContrastColor(primaryColor)}; border: 2px solid ${primaryColor};`;
         const inactiveBtnStyle = `background-color: #ffffff; color: #475569; border: 2px solid ${primaryColor};`;
         const guestAttrs = guest ? 'disabled aria-disabled="true"' : '';
@@ -3667,12 +3704,18 @@
       }
     }
 
-    function dragPlayer(e, playerId, fromZone) { if (isGuestUser()) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', JSON.stringify({ playerId, fromZone })); }
+    function dragPlayer(e, playerId, fromZone) { if (!hasCoachControls()) { e.preventDefault(); return; } e.dataTransfer.setData('text/plain', JSON.stringify({ playerId, fromZone })); }
     function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
     function leaveDrop(e) { e.currentTarget.classList.remove('drag-over'); }
 
     function pushCourtUndoSnapshot() {
-      state.courtHistory.push({ courtPositions: { ...state.courtPositions }, selectedPlayerId: state.selectedPlayerId, subsTaken: state.match.subsTaken || 0 });
+      state.courtHistory.push({
+        courtPositions: { ...state.courtPositions },
+        subReplacements: JSON.parse(JSON.stringify(state.subReplacements || {})),
+        liveCourtCustomCoords: state.liveCourtCustomCoords ? JSON.parse(JSON.stringify(state.liveCourtCustomCoords)) : null,
+        selectedPlayerId: state.selectedPlayerId,
+        subsTaken: state.match.subsTaken || 0
+      });
       updateCourtUndoButton();
     }
     function updateCourtUndoButton() {
@@ -3683,6 +3726,8 @@
       if (state.courtHistory.length === 0) return;
       const snap = state.courtHistory.pop();
       state.courtPositions = { ...snap.courtPositions };
+      state.subReplacements = snap.subReplacements ? JSON.parse(JSON.stringify(snap.subReplacements)) : {};
+      state.liveCourtCustomCoords = snap.liveCourtCustomCoords ? JSON.parse(JSON.stringify(snap.liveCourtCustomCoords)) : null;
       state.selectedPlayerId = snap.selectedPlayerId;
       state.match.subsTaken = snap.subsTaken;
       persistActiveMatch();
@@ -3695,7 +3740,7 @@
 
     function dropToZone(e, targetZoneId) {
       e.preventDefault();
-      if (isGuestUser()) return;
+      if (!hasCoachControls()) return;
       e.currentTarget.classList.remove('drag-over');
       const data = JSON.parse(e.dataTransfer.getData('text/plain') || '{}');
       if (!data.playerId) return;
@@ -3722,7 +3767,7 @@
 
     function dropToBench(e) {
       e.preventDefault();
-      if (isGuestUser()) return;
+      if (!hasCoachControls()) return;
       e.currentTarget.classList.remove('drag-over');
       const data = JSON.parse(e.dataTransfer.getData('text/plain') || '{}');
       if (data.fromZone && data.fromZone !== 'BENCH') {
@@ -4945,13 +4990,11 @@
     }
 
     function getSameEventScheduledMatches(teamId, dateStr, eventLabelLower, excludeGameId = '') {
+      if (!eventLabelLower) return [];
       return (state.scheduledMatches || []).filter(m => {
         if (excludeGameId && m.gameId === excludeGameId) return false;
         if (teamId && m.teamId !== teamId) return false;
-        if (eventLabelLower) {
-          return String(m.eventLabel || '').trim().toLowerCase() === eventLabelLower;
-        }
-        return !dateStr || m.date === dateStr;
+        return String(m.eventLabel || '').trim().toLowerCase() === eventLabelLower && (!dateStr || m.date === dateStr);
       }).sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
     }
 
@@ -6776,7 +6819,20 @@
         .getCoachWorkspace(state.currentUser.email);
     }
 
+    function transferCoachControlsIfLeaving() {
+      if (isGuestUser() || !state.match || !state.match.gameId || !hasCoachControls()) return;
+      const otherCoach = (state.matchParticipants || []).find(
+        p => p && p.role === 'COACH' && p.participantId !== state.myParticipantId && p.online !== false
+      );
+      if (otherCoach) {
+        const mId = String(state.match.gameId).trim().toUpperCase();
+        fbDb.ref(`activeMatches/${mId}/match/leadCoachId`).set(otherCoach.participantId).catch(() => {});
+        fbDb.ref(`activeMatches/${mId}/match/leadCoachName`).set(otherCoach.name || 'Coach').catch(() => {});
+      }
+    }
+
     function logoutUser() {
+      transferCoachControlsIfLeaving();
       stopLiveMatchSync();
       clearSessionPointer();
       state.currentUser = null;
@@ -7235,6 +7291,26 @@
         state.match.oppScore = rm.oppScore;
         state.match.teamSetsWon = rm.teamSetsWon;
         state.match.oppSetsWon = rm.oppSetsWon;
+        const prevLeadId = state.match.leadCoachId || '';
+        const newLeadId = rm.leadCoachId || '';
+        const newLeadName = rm.leadCoachName || 'Coach';
+        state.match.leadCoachId = newLeadId;
+        state.match.leadCoachName = newLeadName;
+        if (!isGuestUser() && state.myParticipantId && prevLeadId && newLeadId && prevLeadId !== newLeadId) {
+          applyRolePermissionsToLiveUI();
+          renderCourtAndBench();
+          const nTitle = document.getElementById('coachControlNoticeTitle');
+          const nDesc = document.getElementById('coachControlNoticeDesc');
+          if (prevLeadId === state.myParticipantId && newLeadId !== state.myParticipantId) {
+            if (nTitle) nTitle.textContent = 'Coach Controls Taken Over';
+            if (nDesc) nDesc.textContent = `${newLeadName} took over Coach Controls (rotations, subs, and timeouts). You can continue taking stats.`;
+            document.getElementById('coachControlNoticeModal').classList.remove('hidden');
+          } else if (newLeadId === state.myParticipantId) {
+            if (nTitle) nTitle.textContent = 'You Have Coach Controls';
+            if (nDesc) nDesc.textContent = 'The other coach left the match, so Coach Controls (rotations, subs, and timeouts) were transferred to you.';
+            document.getElementById('coachControlNoticeModal').classList.remove('hidden');
+          }
+        }
         state.match.rotationNum = normalizeLiveRotationNum(rm.rotationNum);
         state.match.isRotating = Boolean(rm.isRotating);
         if (typeof rm.subsTaken === 'number') state.match.subsTaken = rm.subsTaken;
@@ -7246,11 +7322,11 @@
 
         const rotOverlay = document.getElementById('rotatingSyncOverlay');
         if (rotOverlay) {
-          rotOverlay.classList.toggle('hidden', !(isGuestUser() && Boolean(rm.isRotating)));
+          rotOverlay.classList.toggle('hidden', !(!hasCoachControls() && Boolean(rm.isRotating)));
         }
-        updateGuestTimeoutOverlay(isGuestUser() ? (rm.activeTimeout || null) : null);
+        updateGuestTimeoutOverlay(!hasCoachControls() ? (rm.activeTimeout || null) : null);
         const nsOverlay = document.getElementById('guestNextSetOverlay');
-        if (nsOverlay) nsOverlay.classList.toggle('hidden', !(isGuestUser() && Boolean(rm.isSettingUpNextSet)));
+        if (nsOverlay) nsOverlay.classList.toggle('hidden', !(!hasCoachControls() && Boolean(rm.isSettingUpNextSet)));
 
         updateScoreboardUI();
         updateSubsTakenUI();
@@ -7376,15 +7452,23 @@
 
     function chooseCoachControlRole(takeControl) {
       document.getElementById('coachControlModal').classList.add('hidden');
+      const chosenCat = getCheckedCategoriesString('secondCoachCat', 'SERVING');
+      state.myStatCategory = chosenCat;
+      state.statStep = 'ROOT';
+      state.showAllOptions = false;
       if (takeControl && state.match && state.currentUser) {
         state.match.leadCoachId = state.myParticipantId;
         state.match.leadCoachName = state.currentUser.name || 'Coach';
-        persistActiveMatch();
+        fbDb.ref(`activeMatches/${state.match.gameId}/match/leadCoachId`).set(state.myParticipantId).catch(() => {});
+        fbDb.ref(`activeMatches/${state.match.gameId}/match/leadCoachName`).set(state.currentUser.name || 'Coach').catch(() => {});
         showToast('You now have Coach Controls');
       } else {
-        showToast('Joined as Stat-Taking Coach');
+        showToast(`Joined as Stat-Taking Coach (${getCategoryLabel(chosenCat)})`);
       }
+      registerCurrentParticipantInMatch();
       applyRolePermissionsToLiveUI();
+      renderCourtAndBench();
+      renderStatFlow();
     }
 
     function closeOfflineReassignModal() {
@@ -7496,16 +7580,23 @@
         });
     }
 
+    let _lastTappedStatBtnText = '';
+
     function flashStatRecordedFeedback(label) {
-      const card = document.querySelector('#liveStatsCol > div');
-      if (card) {
-        card.style.transition = 'box-shadow 0.12s ease, background-color 0.12s ease';
-        card.style.boxShadow = '0 0 0 4px #10b981';
-        card.style.backgroundColor = '#ecfdf5';
-        clearTimeout(flashStatRecordedFeedback._t);
-        flashStatRecordedFeedback._t = setTimeout(() => {
-          card.style.boxShadow = '';
-          card.style.backgroundColor = '';
+      // Re-apply highlight directly to the specific tapped button (even after renderStatFlow re-renders!)
+      const container = document.getElementById('statFlowContainer');
+      if (!container || !_lastTappedStatBtnText) return;
+      const btns = [...container.querySelectorAll('.stat-btn')];
+      const match = btns.find(b => b.textContent.trim() === _lastTappedStatBtnText);
+      if (match) {
+        match.style.transition = 'transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease';
+        match.style.transform = 'scale(0.95)';
+        match.style.boxShadow = '0 0 0 4px #10b981';
+        match.style.filter = 'brightness(0.88)';
+        setTimeout(() => {
+          match.style.transform = '';
+          match.style.boxShadow = '';
+          match.style.filter = '';
         }, 280);
       }
     }
@@ -7534,7 +7625,7 @@
         if (sec) sec.classList.toggle('hidden', v !== view);
       });
 
-      if (view !== 'live') stopLiveMatchSync();
+      if (view !== 'live') { transferCoachControlsIfLeaving(); stopLiveMatchSync(); }
       updateHeaderSessionUI(view);
       if (state.currentUser && view !== 'login') {
         saveSessionPointer(view);
@@ -7826,14 +7917,29 @@
         String((state.match && state.match.eventLabel) || '').trim().toLowerCase(),
         endedMatchId
       );
-      const candidates = sameEvent;
-      const nextBtn = document.getElementById('guestReadyNextMatchBtn');
+      const listEl = document.getElementById('guestEndedNextMatchesList');
       const descEl = document.getElementById('guestMatchEndedDesc');
-      if (nextBtn) nextBtn.classList.toggle('hidden', candidates.length === 0);
       if (descEl) {
-        descEl.textContent = candidates.length > 0
-          ? 'This match has ended and its PIN is now closed. Get ready for the next scheduled match or exit.'
+        descEl.textContent = sameEvent.length > 0
+          ? 'This match has ended. Select your next tournament match below or exit to login.'
           : 'This match has ended and its PIN is now closed.';
+      }
+      if (listEl) {
+        if (sameEvent.length === 0) {
+          listEl.innerHTML = '';
+          listEl.classList.add('hidden');
+        } else {
+          listEl.classList.remove('hidden');
+          listEl.innerHTML = sameEvent.map(m => `
+            <div class="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 border border-slate-200 p-3">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-900 truncate">${m.teamName} vs ${m.opponentName}</p>
+                <p class="text-[10px] font-semibold text-slate-500">${m.date || ''} • ${formatTime12Hour(m.time)}</p>
+              </div>
+              <button type="button" onclick="openGuestNextMatchPrep('${m.gameId}')" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shrink-0">Get Ready →</button>
+            </div>
+          `).join('');
+        }
       }
       document.getElementById('guestMatchEndedModal').classList.remove('hidden');
     }
@@ -7853,7 +7959,7 @@
       logoutUser();
     }
 
-    function openGuestNextMatchPrep() {
+    function openGuestNextMatchPrep(preselectedGameId) {
       document.getElementById('guestMatchEndedModal').classList.add('hidden');
       const endedId = state.match ? state.match.gameId : '';
       const sameEvent = getSameEventScheduledMatches(
@@ -7871,6 +7977,7 @@
       const sel = document.getElementById('guestNextMatchSelect');
       if (sel) {
         sel.innerHTML = candidates.map(m => `<option value="${m.gameId}">vs ${m.opponentName} (${formatTime12Hour(m.time)})</option>`).join('');
+        if (preselectedGameId && candidates.some(m => m.gameId === preselectedGameId)) sel.value = preselectedGameId;
       }
       const errEl = document.getElementById('guestWaitPrepError');
       if (errEl) errEl.classList.add('hidden');
@@ -8242,6 +8349,8 @@
       document.querySelectorAll('input[name="schedStartCat"]').forEach(cb => {
         cb.checked = (cb.value === 'ALL');
       });
+      const schedRotSel = document.getElementById('schedStartRotNum');
+      if (schedRotSel) schedRotSel.value = '1';
       document.getElementById('startScheduledCatModal').classList.remove('hidden');
     }
 
@@ -8732,6 +8841,14 @@
       showToast(`Switched to Match ${cleanPin} (Offline)`);
     }
 
+    window.addEventListener('beforeunload', (e) => {
+      if (state.isOffline || !navigator.onLine) {
+        e.preventDefault();
+        e.returnValue = 'You are currently offline. Refreshing now will close the app until internet returns.';
+        return e.returnValue;
+      }
+    });
+
     window.addEventListener('online', () => {
       setOfflineMode(false);
       flushOfflineQueue(false);
@@ -9020,9 +9137,10 @@
       win.document.close();
     }
 
-    document.addEventListener('click', (e) => {
+    document.addEventListener('pointerdown', (e) => {
       const btn = e.target && e.target.closest ? e.target.closest('.stat-btn') : null;
       if (btn) {
+        _lastTappedStatBtnText = btn.textContent.trim();
         btn.classList.remove('stat-btn-flashed');
         void btn.offsetWidth;
         btn.classList.add('stat-btn-flashed');
