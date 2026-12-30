@@ -1341,9 +1341,10 @@
           <option value="4">R4</option><option value="5">R5</option><option value="6">R6</option>
         </select>
       </div>
+      <div id="schedStartCatError" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-700"></div>
       <div class="flex gap-2.5 pt-1">
         <button type="button" onclick="closeStartScheduledCatModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
-        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md">Start Match →</button>
+        <button type="submit" id="schedStartSubmitBtn" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md disabled:opacity-40 disabled:cursor-not-allowed">Start Match →</button>
       </div>
     </form>
   </div>
@@ -1531,12 +1532,16 @@
           </label>
         </div>
       </div>
+      <div id="secondCoachCatError" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-700"></div>
       <div class="space-y-2 pt-1">
-        <button type="button" onclick="chooseCoachControlRole(false)" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+        <button type="button" id="secondCoachJoinBtn" onclick="chooseCoachControlRole(false)" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed">
           Join as Stat-Taking Coach
         </button>
-        <button type="button" onclick="chooseCoachControlRole(true)" class="w-full py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
+        <button type="button" id="secondCoachTakeBtn" onclick="chooseCoachControlRole(true)" class="w-full py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
           Take Coach Controls (Rotations &amp; Subs)
+        </button>
+        <button type="button" onclick="cancelSecondCoachJoin()" class="w-full py-2 rounded-xl text-slate-500 hover:text-slate-800 font-bold text-xs transition">
+          Cancel
         </button>
       </div>
     </div>
@@ -2790,12 +2795,15 @@
         if (state.match.leadCoachId && state.match.leadCoachId !== state.myParticipantId) {
           const desc = document.getElementById('coachControlModalDesc');
           if (desc) desc.textContent = `${state.match.leadCoachName || 'Another coach'} is currently running rotations, subs, and timeouts for this match.`;
+          const errEl = document.getElementById('secondCoachCatError');
+          if (errEl) errEl.classList.add('hidden');
           document.getElementById('coachControlModal').classList.remove('hidden');
+          refreshTakenCategoriesForGroup(state.match.gameId, 'secondCoachCat', 'secondCoachCatError', ['secondCoachJoinBtn', 'secondCoachTakeBtn']);
         } else {
           state.match.leadCoachId = state.myParticipantId;
           state.match.leadCoachName = state.currentUser.name || 'Coach';
+          registerCurrentParticipantInMatch();
         }
-        registerCurrentParticipantInMatch();
       }
       startLiveMatchSync();
       showToast('Resumed match!');
@@ -6826,8 +6834,10 @@
       );
       if (otherCoach) {
         const mId = String(state.match.gameId).trim().toUpperCase();
-        fbDb.ref(`activeMatches/${mId}/match/leadCoachId`).set(otherCoach.participantId).catch(() => {});
-        fbDb.ref(`activeMatches/${mId}/match/leadCoachName`).set(otherCoach.name || 'Coach').catch(() => {});
+        fbDb.ref(`activeMatches/${mId}/match`).update({
+          leadCoachId: otherCoach.participantId,
+          leadCoachName: otherCoach.name || 'Coach'
+        }).catch(() => {});
       }
     }
 
@@ -7450,17 +7460,108 @@
 
     let _pendingOfflineReassign = null;
 
-    function chooseCoachControlRole(takeControl) {
+    function applyTakenCategoriesToCheckboxGroup(groupName, takenMap, errBoxId, submitBtnIds = []) {
+      const map = takenMap || {};
+      const takenKeys = Object.keys(map);
+      const boxes = [...document.querySelectorAll(`input[name="${groupName}"]`)];
+      boxes.forEach(box => {
+        const labelEl = box.closest('label');
+        const spanEl = labelEl ? labelEl.querySelector('span') : null;
+        const catMeta = STAT_CATEGORIES.find(c => c.id === box.value);
+        const baseLabel = catMeta ? catMeta.label : box.value;
+        const isBlocked = box.value === 'ALL' ? takenKeys.length > 0 : Boolean(map[box.value]);
+        box.disabled = isBlocked;
+        if (isBlocked) box.checked = false;
+        if (labelEl) {
+          labelEl.className = isBlocked
+            ? 'flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 border border-slate-200 cursor-not-allowed opacity-45 text-xs font-bold text-slate-400'
+            : 'flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100 text-xs font-bold text-slate-800';
+        }
+        if (spanEl) {
+          const holder = map[box.value];
+          spanEl.textContent = isBlocked && holder && holder.name ? `${baseLabel} (${holder.name})` : baseLabel;
+        }
+      });
+      const availableInd = boxes.filter(b => b.value !== 'ALL' && !b.disabled);
+      const anyChecked = boxes.some(b => b.checked && !b.disabled);
+      if (!anyChecked && availableInd.length > 0) {
+        availableInd[0].checked = true;
+      }
+      const allTaken = availableInd.length === 0;
+      const errBox = errBoxId ? document.getElementById(errBoxId) : null;
+      if (errBox) {
+        if (allTaken) {
+          errBox.textContent = 'All stat categories are already taken by other stat takers in this match.';
+          errBox.classList.remove('hidden');
+        } else {
+          errBox.classList.add('hidden');
+        }
+      }
+      submitBtnIds.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = allTaken;
+      });
+    }
+
+    function refreshTakenCategoriesForGroup(matchId, groupName, errBoxId, submitBtnIds = []) {
+      const mId = String(matchId || '').trim().toUpperCase();
+      if (!mId) return Promise.resolve({});
+      return Promise.all([
+        fbDb.ref('matchParticipants/' + mId).once('value'),
+        fbDb.ref('waitingRoom/' + mId).once('value')
+      ]).then(([pSnap, wSnap]) => {
+        const merged = { ...(wSnap.val() || {}), ...(pSnap.val() || {}) };
+        const taken = fbTakenMap(merged, state.myParticipantId);
+        applyTakenCategoriesToCheckboxGroup(groupName, taken, errBoxId, submitBtnIds);
+        return taken;
+      }).catch(() => ({}));
+    }
+
+    function cancelSecondCoachJoin() {
       document.getElementById('coachControlModal').classList.add('hidden');
-      const chosenCat = getCheckedCategoriesString('secondCoachCat', 'SERVING');
+      navigate('home');
+    }
+
+    async function chooseCoachControlRole(takeControl) {
+      const mId = state.match ? String(state.match.gameId || '').trim().toUpperCase() : '';
+      const boxes = [...document.querySelectorAll('input[name="secondCoachCat"]:checked')].filter(b => !b.disabled);
+      const errEl = document.getElementById('secondCoachCatError');
+      if (boxes.length === 0) {
+        if (errEl) {
+          errEl.textContent = 'Please select at least one available stat category.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const chosenCat = parseCategoriesList(boxes.map(b => b.value)).join(',');
+
+      // Re-verify against live Firebase participants before allowing entry
+      if (mId) {
+        const taken = await refreshTakenCategoriesForGroup(mId, 'secondCoachCat', 'secondCoachCatError', ['secondCoachJoinBtn', 'secondCoachTakeBtn']);
+        const conflicts = fbExpandCats(chosenCat).filter(c => Boolean(taken[c]));
+        if (conflicts.length > 0) {
+          const holder = taken[conflicts[0]];
+          if (errEl) {
+            errEl.textContent = `That category is already taken by ${holder ? holder.name : 'another stat taker'}. Choose an available category.`;
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
+      document.getElementById('coachControlModal').classList.add('hidden');
       state.myStatCategory = chosenCat;
       state.statStep = 'ROOT';
       state.showAllOptions = false;
       if (takeControl && state.match && state.currentUser) {
+        const myName = state.currentUser.name || 'Coach';
         state.match.leadCoachId = state.myParticipantId;
-        state.match.leadCoachName = state.currentUser.name || 'Coach';
-        fbDb.ref(`activeMatches/${state.match.gameId}/match/leadCoachId`).set(state.myParticipantId).catch(() => {});
-        fbDb.ref(`activeMatches/${state.match.gameId}/match/leadCoachName`).set(state.currentUser.name || 'Coach').catch(() => {});
+        state.match.leadCoachName = myName;
+        // Atomic update so leadCoachId and leadCoachName arrive together on the other coach's screen
+        fbDb.ref(`activeMatches/${mId}/match`).update({
+          leadCoachId: state.myParticipantId,
+          leadCoachName: myName
+        }).catch(() => {});
         showToast('You now have Coach Controls');
       } else {
         showToast(`Joined as Stat-Taking Coach (${getCategoryLabel(chosenCat)})`);
@@ -8347,11 +8448,15 @@
       const sub = document.getElementById('startScheduledCatSubtitle');
       if (sub) sub.textContent = `${rec.teamName} vs ${rec.opponentName} (${formatTime12Hour(rec.time)})`;
       document.querySelectorAll('input[name="schedStartCat"]').forEach(cb => {
+        cb.disabled = false;
         cb.checked = (cb.value === 'ALL');
       });
       const schedRotSel = document.getElementById('schedStartRotNum');
       if (schedRotSel) schedRotSel.value = '1';
+      const errEl = document.getElementById('schedStartCatError');
+      if (errEl) errEl.classList.add('hidden');
       document.getElementById('startScheduledCatModal').classList.remove('hidden');
+      refreshTakenCategoriesForGroup(gameId, 'schedStartCat', 'schedStartCatError', ['schedStartSubmitBtn']);
     }
 
     function closeStartScheduledCatModal() {
@@ -8359,13 +8464,35 @@
       document.getElementById('startScheduledCatModal').classList.add('hidden');
     }
 
-    function confirmStartScheduledMatch(e) {
+    async function confirmStartScheduledMatch(e) {
       if (e) e.preventDefault();
       const gameId = _pendingStartScheduledId;
-      const chosenCat = getCheckedCategoriesString('schedStartCat', 'ALL');
+      if (!gameId) return;
+      const boxes = [...document.querySelectorAll('input[name="schedStartCat"]:checked')].filter(b => !b.disabled);
+      const errEl = document.getElementById('schedStartCatError');
+      if (boxes.length === 0) {
+        if (errEl) {
+          errEl.textContent = 'Please select at least one available stat category.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const chosenCat = parseCategoriesList(boxes.map(b => b.value)).join(',');
+
+      // Re-verify against waitingRoom & matchParticipants so no category collision can ever start a match
+      const taken = await refreshTakenCategoriesForGroup(gameId, 'schedStartCat', 'schedStartCatError', ['schedStartSubmitBtn']);
+      const conflicts = fbExpandCats(chosenCat).filter(c => Boolean(taken[c]));
+      if (conflicts.length > 0) {
+        const holder = taken[conflicts[0]];
+        if (errEl) {
+          errEl.textContent = `Cannot start: that category is already selected by ${holder ? holder.name : 'a waiting stat taker'}.`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
       const startRotNum = normalizeLiveRotationNum(parseInt(document.getElementById('schedStartRotNum')?.value, 10) || 1);
       closeStartScheduledCatModal();
-      if (!gameId) return;
       launchScheduledMatchWithCategory(gameId, chosenCat, startRotNum);
     }
 
@@ -8669,8 +8796,8 @@
       if (state.isOffline) {
         if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
         txt.textContent = count > 0
-          ? `Offline Mode • ${count} unsynced item${count === 1 ? '' : 's'} saved safely on this device`
-          : 'Offline Mode — stats will be saved locally and synced once internet returns.';
+          ? `Offline Mode — Do NOT refresh without service! (${count} unsynced item${count === 1 ? '' : 's'} saved locally)`
+          : "Offline Mode — Do NOT refresh this page or you won't be able to reload without service.";
         if (btn) btn.classList.add('hidden');
       } else {
         if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
