@@ -738,6 +738,15 @@
             </div>
           </div>
         </div>
+        <div id="guestTimeoutOverlay" class="hidden absolute inset-0 z-30 rounded-2xl bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl px-6 py-4 shadow-2xl flex items-center gap-4 border-2 border-amber-400">
+            <div id="guestTimeoutTimerBadge" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-2xl font-extrabold tabular-nums">0:30</div>
+            <div>
+              <p id="guestTimeoutTitle" class="text-sm font-extrabold text-slate-900">Timeout in progress</p>
+              <p class="text-[11px] font-medium text-slate-500">Play will resume shortly.</p>
+            </div>
+          </div>
+        </div>
         <!-- Interactive Court Column -->
         <div id="liveCourtCol" class="sm:col-span-7 flex flex-col">
           <div class="glass-card border-2 team-outline-card rounded-2xl p-3 h-full flex flex-col justify-between">
@@ -1291,6 +1300,45 @@
         Return Home
       </button>
     </div>
+  </div>
+
+  <div id="printRotationsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <form onsubmit="executePrintRotations(event)" class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Print Rotations</h3>
+          <p class="text-xs text-slate-500 mt-0.5">All 6 rotations (R1–R6) fit on 1 landscape page per selected view.</p>
+        </div>
+        <button type="button" onclick="closePrintRotationsModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-extrabold flex items-center justify-center shrink-0">×</button>
+      </div>
+      <div class="space-y-2">
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+          <input type="checkbox" id="printOptHome" checked class="w-4 h-4 rounded text-brand-600">
+          <div>
+            <span class="block text-xs font-extrabold text-slate-800">Home Positions</span>
+            <span class="block text-[10px] text-slate-500">1 page (R1–R6 with subs &amp; server)</span>
+          </div>
+        </label>
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+          <input type="checkbox" id="printOptBase" checked class="w-4 h-4 rounded text-brand-600">
+          <div>
+            <span class="block text-xs font-extrabold text-slate-800">Base Defense</span>
+            <span class="block text-[10px] text-slate-500">1 page (R1–R6 base spots)</span>
+          </div>
+        </label>
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100">
+          <input type="checkbox" id="printOptReceive" checked class="w-4 h-4 rounded text-brand-600">
+          <div>
+            <span class="block text-xs font-extrabold text-slate-800">Serve Receive</span>
+            <span class="block text-[10px] text-slate-500">1 page (R1–R6 receive formations)</span>
+          </div>
+        </label>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" onclick="closePrintRotationsModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md">Print / PDF →</button>
+      </div>
+    </form>
   </div>
 
   <div id="archiveStatsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -4221,6 +4269,10 @@
       document.getElementById('timeoutSubtitle').textContent = who === 'OPP'
         ? `${state.match.opponentName} timeout — 30s`
         : `${state.match.teamName} timeout — 30s`;
+      if (state.match && !isGuestUser()) {
+        state.match.activeTimeout = { who: who || 'US', endsAt: Date.now() + 30000 };
+        persistActiveMatch();
+      }
 
       clearInterval(_timeoutInterval);
       _timeoutInterval = setInterval(() => {
@@ -4238,7 +4290,14 @@
       }, 1000);
     }
 
-    function closeTimeoutModal() { clearInterval(_timeoutInterval); document.getElementById('timeoutModal').classList.add('hidden'); }
+    function closeTimeoutModal() {
+      clearInterval(_timeoutInterval);
+      document.getElementById('timeoutModal').classList.add('hidden');
+      if (state.match && state.match.activeTimeout && !isGuestUser()) {
+        state.match.activeTimeout = null;
+        persistActiveMatch();
+      }
+    }
 
     // ==================== NEXT SET / MATCH WON ====================
     function openNextSetModal(isManual) {
@@ -5369,7 +5428,13 @@
                 <input type="text" value="${activeSet.comment || ''}" oninput="updateRotationSetComment(this.value)" placeholder="Rotation notes..." class="w-64 sm:w-80 text-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium">
               </label>
             </div>
-            <button onclick="saveTeamRotations()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openPrintRotationsModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                Print
+              </button>
+              <button onclick="saveTeamRotations()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Save</button>
+            </div>
           </div>
           <div class="flex flex-col items-center gap-2">
             <div class="flex flex-wrap justify-center gap-2">${[1,2,3,4,5,6,7].map(n => {
@@ -6784,6 +6849,7 @@
         if (rotOverlay) {
           rotOverlay.classList.toggle('hidden', !(isGuestUser() && Boolean(rm.isRotating)));
         }
+        updateGuestTimeoutOverlay(isGuestUser() ? (rm.activeTimeout || null) : null);
 
         updateScoreboardUI();
         updateSubsTakenUI();
@@ -7980,6 +8046,210 @@
         }
       }
     });
+
+    // ==================== GUEST TIMEOUT OVERLAY ====================
+    let _guestTimeoutInterval = null;
+
+    function updateGuestTimeoutOverlay(activeTimeout) {
+      const overlay = document.getElementById('guestTimeoutOverlay');
+      const titleEl = document.getElementById('guestTimeoutTitle');
+      const badgeEl = document.getElementById('guestTimeoutTimerBadge');
+      if (!overlay) return;
+      clearInterval(_guestTimeoutInterval);
+      if (!activeTimeout || !activeTimeout.endsAt) {
+        overlay.classList.add('hidden');
+        return;
+      }
+      if (titleEl) {
+        titleEl.textContent = activeTimeout.who === 'OPP'
+          ? `${(state.match && state.match.opponentName) || 'Opponent'} Timeout`
+          : `${(state.match && state.match.teamName) || 'Team'} Timeout`;
+      }
+      const tick = () => {
+        const sec = Math.max(0, Math.ceil((Number(activeTimeout.endsAt) - Date.now()) / 1000));
+        if (badgeEl) {
+          badgeEl.textContent = `0:${sec < 10 ? '0' + sec : sec}`;
+          badgeEl.className = sec <= 0
+            ? 'px-3.5 py-2 rounded-xl text-2xl font-extrabold tabular-nums timeout-expired-alert'
+            : sec <= 10
+              ? 'px-3.5 py-2 rounded-xl bg-rose-600 text-white text-2xl font-extrabold tabular-nums'
+              : 'px-3.5 py-2 rounded-xl bg-amber-500 text-white text-2xl font-extrabold tabular-nums';
+        }
+      };
+      tick();
+      overlay.classList.remove('hidden');
+      _guestTimeoutInterval = setInterval(tick, 500);
+    }
+
+    // ==================== PRINT ROTATIONS (COMPACT 3x2 LANDSCAPE PAGES) ====================
+    function openPrintRotationsModal() {
+      document.getElementById('printOptHome').checked = true;
+      document.getElementById('printOptBase').checked = true;
+      document.getElementById('printOptReceive').checked = true;
+      document.getElementById('printRotationsModal').classList.remove('hidden');
+    }
+
+    function closePrintRotationsModal() {
+      document.getElementById('printRotationsModal').classList.add('hidden');
+    }
+
+    function buildMiniCourtPrintHtml(team, activeSet, rotNum, mode) {
+      const primary = (team && team.primaryColor) || '#4f46e5';
+      const rot = (activeSet.rotations && activeSet.rotations[rotNum]) || {};
+      let chipsHtml = '';
+
+      if (mode === 'HOME') {
+        const zoneCoords = {
+          Z4: { x: 18, y: 22 }, Z3: { x: 50, y: 22 }, Z2: { x: 82, y: 22 },
+          Z5: { x: 18, y: 72 }, Z6: { x: 50, y: 72 }, Z1: { x: 82, y: 72 }
+        };
+        ['Z4', 'Z3', 'Z2', 'Z5', 'Z6', 'Z1'].forEach(z => {
+          const slot = rot[z] || {};
+          const pOut = slot.outId ? team.roster.find(p => p.id === slot.outId) : null;
+          const pIn = slot.inId ? team.roster.find(p => p.id === slot.inId) : null;
+          const p = pIn || pOut;
+          if (!p) return;
+          const pos = slot.positionOverride || p.position || '';
+          const isLib = Boolean(slot.isLibero || isPlayerLibero(p) || pos === 'L');
+          const borderCol = isLib ? '#eab308' : primary;
+          const c = zoneCoords[z];
+          const subLine = (pOut && pIn && pOut.id !== pIn.id)
+            ? `<div class="sub-out">Out: #${pOut.number} ${pOut.name.split(' ')[0]}</div>`
+            : '';
+          const srvTag = (z === 'Z1') ? ' ★' : '';
+          chipsHtml += `
+            <div class="chip" style="left:${c.x}%;top:${c.y}%;border-color:${borderCol};">
+              ${subLine}
+              <div class="num">#${p.number}${srvTag}</div>
+              <div class="name">${p.name.split(' ')[0]}</div>
+              ${pos && pos !== 'N/A' ? `<div class="pos">${pos}</div>` : ''}
+            </div>`;
+        });
+      } else if (mode === 'BASE') {
+        const baseMap = getBaseZoneMapForRotation(team, activeSet, rotNum);
+        const baseCoords = {
+          Z4: { x: 18, y: 20 }, Z3: { x: 50, y: 20 }, Z2: { x: 82, y: 20 },
+          Z5: { x: 18, y: 56 }, Z6: { x: 50, y: 82 }, Z1: { x: 82, y: 56 }
+        };
+        Object.keys(baseMap).forEach(zId => {
+          const entry = baseMap[zId];
+          if (!entry || !entry.player) return;
+          const c = baseCoords[zId] || { x: 50, y: 50 };
+          const borderCol = entry.isLibero ? '#eab308' : primary;
+          const label = entry.isDeferredPair && entry.outPlayer && entry.inPlayer
+            ? `${entry.outPlayer.name.split(' ')[0]}/${entry.inPlayer.name.split(' ')[0]}`
+            : entry.player.name.split(' ')[0];
+          chipsHtml += `
+            <div class="chip" style="left:${c.x}%;top:${c.y}%;border-color:${borderCol};">
+              <div class="num">#${entry.player.number}</div>
+              <div class="name">${label}</div>
+              ${entry.posCode && entry.posCode !== 'N/A' ? `<div class="pos">${entry.posCode}</div>` : ''}
+            </div>`;
+        });
+      } else {
+        const freeItems = getFreeLayoutForRotation(team, activeSet, rotNum, 'RECEIVE');
+        freeItems.forEach(item => {
+          const borderCol = item.isLibero ? '#eab308' : primary;
+          const label = item.isDeferredPair && item.outPlayer && item.inPlayer
+            ? `${item.outPlayer.name.split(' ')[0]}/${item.inPlayer.name.split(' ')[0]}`
+            : item.player.name.split(' ')[0];
+          chipsHtml += `
+            <div class="chip" style="left:${item.x}%;top:${item.y}%;border-color:${borderCol};">
+              <div class="num">#${item.player.number}</div>
+              <div class="name">${label}</div>
+              ${item.posCode && item.posCode !== 'N/A' ? `<div class="pos">${item.posCode}</div>` : ''}
+            </div>`;
+        });
+      }
+
+      return `
+        <div class="court-card">
+          <div class="court-title">Rotation ${rotNum}</div>
+          <div class="court-frame" style="background:${primary};">
+            <div class="net">NET</div>
+            <div class="court-body">
+              <div class="ten-ft"></div>
+              ${chipsHtml}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function executePrintRotations(e) {
+      if (e) e.preventDefault();
+      const team = state.teams.find(t => t.id === state.editingTeamId);
+      if (!team) return;
+      const activeSet = getActiveRotationSet(team);
+      if (!activeSet) return;
+
+      const modes = [];
+      if (document.getElementById('printOptHome').checked) modes.push({ id: 'HOME', label: 'Home Positions' });
+      if (document.getElementById('printOptBase').checked) modes.push({ id: 'BASE', label: 'Base Defense' });
+      if (document.getElementById('printOptReceive').checked) modes.push({ id: 'RECEIVE', label: 'Serve Receive' });
+      if (modes.length === 0) {
+        showToast('Select at least one view to print.');
+        return;
+      }
+
+      closePrintRotationsModal();
+      const pagesHtml = modes.map((m, idx) => `
+        <div class="print-page ${idx > 0 ? 'page-break' : ''}">
+          <div class="page-header">
+            <div class="team-name">${team.name} — ${activeSet.name || 'Rotation'}${activeSet.type ? ' (' + activeSet.type + ')' : ''}</div>
+            <div class="mode-badge">${m.label}</div>
+          </div>
+          <div class="grid-3x2">
+            ${[1, 2, 3, 4, 5, 6].map(r => buildMiniCourtPrintHtml(team, activeSet, r, m.id)).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Please allow pop-ups to open the print sheet.');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${team.name} — ${activeSet.name || 'Rotations'}</title>
+  <style>
+    @page { size: landscape; margin: 0.3in; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: #fff; color: #0f172a; }
+    .no-print { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 8px 12px; background: #f1f5f9; border-radius: 10px; }
+    .no-print button { background: #0f172a; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    @media print { .no-print { display: none !important; } body { padding: 0; } }
+    .page-break { page-break-before: always; break-before: page; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; }
+    .team-name { font-size: 16px; font-weight: 800; }
+    .mode-badge { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; background: #0f172a; color: #fff; padding: 3px 10px; border-radius: 999px; }
+    .grid-3x2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .court-card { display: flex; flex-direction: column; }
+    .court-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; margin-bottom: 3px; color: #334155; }
+    .court-frame { padding: 5px; border-radius: 10px; }
+    .net { background: #fff; color: #0f172a; font-size: 8px; font-weight: 800; letter-spacing: 0.25em; text-align: center; padding: 2px 0; border-radius: 5px 5px 0 0; }
+    .court-body { position: relative; height: 225px; background: linear-gradient(180deg, #f3d2a2 0%, #e4ba82 100%); border: 2px solid #fff; border-top: 0; border-radius: 0 0 5px 5px; overflow: hidden; }
+    .ten-ft { position: absolute; left: 0; right: 0; top: 40%; border-top: 2px dashed rgba(255,255,255,0.95); }
+    .chip { position: absolute; transform: translate(-50%, -50%); background: #fff; border: 2px solid #4f46e5; border-radius: 8px; width: 78px; padding: 3px 4px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.12); }
+    .chip .sub-out { font-size: 7px; font-weight: 700; color: #e11d48; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chip .num { font-size: 10px; font-weight: 800; line-height: 1.1; }
+    .chip .name { font-size: 9px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+    .chip .pos { font-size: 7.5px; font-weight: 800; color: #64748b; text-transform: uppercase; line-height: 1.1; }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <span style="font-size:13px;font-weight:700;">Print Preview — Landscape (6 rotations per page)</span>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+  ${pagesHtml}
+  <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };<\/script>
+</body>
+</html>`);
+      win.document.close();
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       applyAppZoom(getSavedAppZoom());
