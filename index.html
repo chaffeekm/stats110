@@ -475,37 +475,7 @@
         <div id="homeScheduledMatchesList" class="space-y-3"></div>
       </div>
 
-      <div id="archivePromptBanner" class="hidden glass-card rounded-3xl p-4 sm:p-5 border-t-4 border-t-amber-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
-        <div>
-          <p class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Live Cloud Getting Large</p>
-          <p id="archivePromptText" class="text-xs font-medium text-slate-600 mt-0.5">Archive older matches to a backup sheet in your Drive folder "Archived STATS110" to keep the app fast.</p>
-        </div>
-        <button type="button" onclick="openArchiveModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm shrink-0 transition">
-          Archive Old Stats →
-        </button>
-      </div>
 
-      <div class="grid grid-cols-3 gap-4 max-w-2xl mx-auto pt-4">
-        <div class="glass-card rounded-2xl p-4 text-center">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Teams</p>
-          <p id="homeTeamCount" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
-        </div>
-        <div class="glass-card rounded-2xl p-4 text-center">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Matches Logged</p>
-          <p id="homeGameCount" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
-        </div>
-        <div class="glass-card rounded-2xl p-4 text-center">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Stats</p>
-          <p id="homeStatCount" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
-        </div>
-      </div>
-
-      <div class="text-center pt-1">
-        <button type="button" onclick="openArchiveModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
-          Archive Old Stats
-        </button>
-      </div>
     </section>
 
     <!-- ==================== VIEW 2: MATCH SETUP ==================== -->
@@ -928,6 +898,8 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="matchRecordCards"></div>
+
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="kpiCards"></div>
 
         <div class="glass-card rounded-3xl overflow-hidden">
@@ -1337,47 +1309,6 @@
       <div class="flex gap-2.5 pt-1">
         <button type="button" onclick="closePrintRotationsModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
         <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md">Print / PDF →</button>
-      </div>
-    </form>
-  </div>
-
-  <div id="archiveStatsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <form onsubmit="submitArchiveStats(event)" class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-lg font-extrabold text-slate-900">Archive Old Stats?</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Older completed matches will be downloaded as a CSV backup file (ready for Live Clouds/Excel) and cleared from the live database. Teams, rosters, rotations, and scheduled/active matches are never touched.</p>
-        </div>
-        <button type="button" onclick="closeArchiveModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-extrabold flex items-center justify-center shrink-0">×</button>
-      </div>
-
-      <div class="space-y-2.5">
-        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
-          <input type="radio" name="archiveMode" value="KEEP_LAST_N" checked onchange="toggleArchiveModeInputs()" class="mt-0.5 text-brand-600">
-          <div class="flex-1">
-            <span class="block text-xs font-extrabold text-slate-800">Keep the most recent matches</span>
-            <div class="flex items-center gap-2 mt-1.5">
-              <span class="text-[11px] text-slate-500">Keep last</span>
-              <input type="number" id="archiveKeepMatchesInput" min="0" value="20" class="w-16 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-extrabold text-center">
-              <span class="text-[11px] text-slate-500">completed matches</span>
-            </div>
-          </div>
-        </label>
-
-        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
-          <input type="radio" name="archiveMode" value="BEFORE_DATE" onchange="toggleArchiveModeInputs()" class="mt-0.5 text-brand-600">
-          <div class="flex-1">
-            <span class="block text-xs font-extrabold text-slate-800">Archive everything before a date</span>
-            <input type="date" id="archiveCutoffDateInput" disabled class="mt-1.5 w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:opacity-50">
-          </div>
-        </label>
-      </div>
-
-      <div id="archiveModalError" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-700"></div>
-
-      <div class="flex gap-2.5 pt-1">
-        <button type="button" onclick="closeArchiveModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50">Cancel</button>
-        <button type="submit" id="archiveConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md disabled:opacity-40">Yes, Archive →</button>
       </div>
     </form>
   </div>
@@ -5743,6 +5674,69 @@
       const atkPct = totals.atkAtt > 0 ? `${Math.round(((totals.kills - totals.atkErr) / totals.atkAtt) * 100)}%` : '0%';
       const digPct = totals.digCnt > 0 ? `${Math.round((totals.digSum / (totals.digCnt * 3)) * 100)}%` : '0%';
 
+      const filteredSets = (state.games || []).filter(g => {
+        if (g.teamId !== teamId) return false;
+        if (gFilter !== 'ALL' && g.gameId !== gFilter) return false;
+        if (startD && g.date < startD) return false;
+        if (endD && g.date > endD) return false;
+        return true;
+      });
+
+      let setsWon = 0, setsLost = 0, totalTeamPts = 0, totalOppPts = 0;
+      const setsByGame = {};
+      filteredSets.forEach(g => {
+        const ts = Number(g.teamScore) || 0;
+        const os = Number(g.oppScore) || 0;
+        totalTeamPts += ts;
+        totalOppPts += os;
+        if (!setsByGame[g.gameId]) setsByGame[g.gameId] = { w: 0, l: 0 };
+        if (ts > os) { setsWon++; setsByGame[g.gameId].w++; }
+        else if (os > ts) { setsLost++; setsByGame[g.gameId].l++; }
+      });
+
+      let matchesWon = 0, matchesLost = 0;
+      Object.values(setsByGame).forEach(m => {
+        if (m.w > m.l) matchesWon++;
+        else if (m.l > m.w) matchesLost++;
+      });
+
+      const totalMatches = matchesWon + matchesLost;
+      const matchWinPct = totalMatches > 0 ? Math.round((matchesWon / totalMatches) * 100) : 0;
+      const totalSets = filteredSets.length;
+      const setWinPct = (setsWon + setsLost) > 0 ? Math.round((setsWon / (setsWon + setsLost)) * 100) : 0;
+      const avgTeamPts = totalSets > 0 ? (totalTeamPts / totalSets).toFixed(1) : '0.0';
+      const avgOppPts = totalSets > 0 ? (totalOppPts / totalSets).toFixed(1) : '0.0';
+      const totalDiff = totalTeamPts - totalOppPts;
+      const avgMargin = totalSets > 0 ? (totalDiff / totalSets).toFixed(1) : '0.0';
+      const marginColor = totalDiff > 0 ? 'text-emerald-600' : (totalDiff < 0 ? 'text-rose-600' : 'text-slate-900');
+      const teamPrimary = (team && team.primaryColor) || '#4f46e5';
+
+      const recEl = document.getElementById('matchRecordCards');
+      if (recEl) {
+        recEl.innerHTML = `
+          <div class="glass-card rounded-2xl p-4 border-t-4" style="border-top-color:${teamPrimary};">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Match Record</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">${matchesWon}–${matchesLost}</p>
+            <p class="text-[11px] font-bold text-slate-500 mt-0.5">${totalMatches > 0 ? `${matchWinPct}% win rate` : 'No completed matches'}</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4 border-t-4" style="border-top-color:${teamPrimary};">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Set Record</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">${setsWon}–${setsLost}</p>
+            <p class="text-[11px] font-bold text-slate-500 mt-0.5">${totalSets > 0 ? `${setWinPct}% set win rate` : 'No completed sets'}</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4 border-t-4" style="border-top-color:${teamPrimary};">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Avg Points / Set</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">${avgTeamPts} – ${avgOppPts}</p>
+            <p class="text-[11px] font-bold text-slate-500 mt-0.5">Us vs. Opponent</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4 border-t-4" style="border-top-color:${teamPrimary};">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Avg Point Margin</p>
+            <p class="text-2xl font-extrabold ${marginColor} mt-1 tabular-nums">${Number(avgMargin) > 0 ? '+' : ''}${avgMargin} / set</p>
+            <p class="text-[11px] font-bold text-slate-500 mt-0.5">${totalDiff > 0 ? '+' : ''}${totalDiff} total point diff</p>
+          </div>
+        `;
+      }
+
       const kpiItems = [
         { label: 'SRV %', val: srvPct, pal: STATS_GROUP_PALETTE.SERVE },
         { label: 'AVG REC', val: avgRec, pal: STATS_GROUP_PALETTE.ATTACK },
@@ -7040,95 +7034,7 @@
       showToast._timer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    function updateHomeCounters() {
-      const tEl = document.getElementById('homeTeamCount');
-      const gEl = document.getElementById('homeGameCount');
-      const sEl = document.getElementById('homeStatCount');
-      if (tEl) tEl.textContent = state.teams.length;
-      if (gEl) gEl.textContent = state.games.length;
-      if (sEl) sEl.textContent = state.stats.length;
-      const archBanner = document.getElementById('archivePromptBanner');
-      const archText = document.getElementById('archivePromptText');
-      const totalRows = state.totalStatRows || state.stats.length;
-      if (archBanner) {
-        const showPrompt = totalRows >= 15000;
-        archBanner.classList.toggle('hidden', !showPrompt);
-        if (showPrompt && archText) {
-          archText.textContent = `Your Live Cloud has ${totalRows.toLocaleString()} stat rows. Archive older matches to "Archived STATS110" in Drive to keep the app fast.`;
-        }
-      }
-    }
-
-    function openArchiveModal() {
-      const errEl = document.getElementById('archiveModalError');
-      if (errEl) errEl.classList.add('hidden');
-      const dateInput = document.getElementById('archiveCutoffDateInput');
-      if (dateInput && !dateInput.value) {
-        const d = new Date();
-        d.setMonth(d.getMonth() - 3);
-        dateInput.value = d.toISOString().slice(0, 10);
-      }
-      toggleArchiveModeInputs();
-      document.getElementById('archiveStatsModal').classList.remove('hidden');
-    }
-
-    function closeArchiveModal() {
-      document.getElementById('archiveStatsModal').classList.add('hidden');
-    }
-
-    function toggleArchiveModeInputs() {
-      const modeEl = document.querySelector('input[name="archiveMode"]:checked');
-      const mode = modeEl ? modeEl.value : 'KEEP_LAST_N';
-      const keepInput = document.getElementById('archiveKeepMatchesInput');
-      const dateInput = document.getElementById('archiveCutoffDateInput');
-      if (keepInput) keepInput.disabled = (mode !== 'KEEP_LAST_N');
-      if (dateInput) dateInput.disabled = (mode !== 'BEFORE_DATE');
-    }
-
-    function submitArchiveStats(e) {
-      e.preventDefault();
-      if (!IS_GAS || !state.currentUser || state.currentUser.role !== 'COACH') return;
-      const modeEl = document.querySelector('input[name="archiveMode"]:checked');
-      const mode = modeEl ? modeEl.value : 'KEEP_LAST_N';
-      const keepMatches = parseInt(document.getElementById('archiveKeepMatchesInput').value, 10) || 0;
-      const cutoffDate = document.getElementById('archiveCutoffDateInput').value || '';
-      const errEl = document.getElementById('archiveModalError');
-      const btn = document.getElementById('archiveConfirmBtn');
-      if (errEl) errEl.classList.add('hidden');
-      if (btn) { btn.disabled = true; btn.textContent = 'Archiving...'; }
-      setSyncStatus('Archiving older stats to Drive...', 'SYNCING');
-
-      google.script.run
-        .withSuccessHandler(res => {
-          if (btn) { btn.disabled = false; btn.textContent = 'Yes, Archive →'; }
-          setSyncStatus('Synced with Live Cloud', 'OK');
-          if (!res || !res.ok) {
-            if (errEl) {
-              errEl.textContent = (res && res.error) || 'Could not archive stats.';
-              errEl.classList.remove('hidden');
-            }
-            return;
-          }
-          if (res.data) applyWorkspacePayload(res.data);
-          updateHomeCounters();
-          closeArchiveModal();
-          showToast(`Archived ${res.archivedGamesCount} match(es) (${res.archivedEvents} stats) to "${res.fileName}"!`);
-        })
-        .withFailureHandler(err => {
-          if (btn) { btn.disabled = false; btn.textContent = 'Yes, Archive →'; }
-          setSyncStatus('Archive failed', 'ERROR');
-          if (errEl) {
-            errEl.textContent = 'Archive failed: ' + (err && err.message ? err.message : err);
-            errEl.classList.remove('hidden');
-          }
-        })
-        .archiveOldStats({
-          coachEmail: state.currentUser.email,
-          mode,
-          keepMatches,
-          cutoffDate
-        });
-    }
+    function updateHomeCounters() {}
 
     function navigate(view) {
       if (view !== 'login' && !state.currentUser) {
@@ -7156,9 +7062,12 @@
         renderPendingInvitesBanners();
         refreshCoachWorkspace();
       } else if (view === 'teams') {
+        state.teamsViewMode = 'LIST';
+        state.rotationsViewMode = 'LIST';
         renderTeamsView();
         refreshCoachWorkspace();
       } else if (view === 'stats') {
+        state.statsSelectedTeamId = null;
         renderStatsView();
       }
     }
