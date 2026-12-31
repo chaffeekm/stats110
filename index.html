@@ -3020,6 +3020,12 @@
       return fallbackPos;
     }
 
+    function isActiveLiberoInMatch(team, rotNum, zoneId, playerId) {
+      if (!playerId) return false;
+      const pos = getRotationSlotPosition(team, rotNum, zoneId, playerId);
+      return pos === 'L';
+    }
+
     function getEffectiveCourtPlayerId(rotNum, zoneId, playerId) {
       if (!playerId) return playerId;
       let resolvedId = playerId;
@@ -3731,7 +3737,10 @@
         state.liveCourtCustomCoords[data.playerId] = { ...state.liveCourtCustomCoords[targetPlayerId] };
         delete state.liveCourtCustomCoords[targetPlayerId];
       }
-      if (!isPlayerLibero(pIn) && !isPlayerLibero(pOut)) {
+      const rotNumForSub = normalizeLiveRotationNum(state.match.rotationNum || 1);
+      const inIsLib = isActiveLiberoInMatch(team, rotNumForSub, zoneKey, data.playerId);
+      const outIsLib = isActiveLiberoInMatch(team, rotNumForSub, zoneKey, existingOutId || targetPlayerId);
+      if (!inIsLib && !outIsLib) {
         state.match.subsTaken = (state.match.subsTaken || 0) + 1;
         updateSubsTakenUI();
         showToast(`Sub recorded: #${pIn ? pIn.number : ''} in (Total: ${state.match.subsTaken})`);
@@ -3769,7 +3778,7 @@
       const rotNum = normalizeLiveRotationNum(state.match.rotationNum || 1);
       const rotBadge = document.getElementById('liveRotationBadge');
       if (rotBadge) rotBadge.textContent = formatRotationLabel(rotNum);
-      const onCourtIds = Object.values(state.courtPositions).filter(Boolean);
+      const displayedOnCourtIds = new Set();
       const zonesEl = document.getElementById('courtZones');
       const activeRotSet = (team && Array.isArray(team.rotationSets))
         ? (team.rotationSets.find(rs => rs.id === state.match.rotationSetId) || team.rotationSets[0])
@@ -3777,7 +3786,14 @@
       const activeRotSlots = (activeRotSet && activeRotSet.rotations && activeRotSet.rotations[rotNum]) || {};
 
       if (state.liveCourtOverlayMode) {
-        const overlayItems = getLiveFormationCoords(state.liveCourtOverlayMode);
+        const rawOverlayItems = getLiveFormationCoords(state.liveCourtOverlayMode);
+        const overlayItems = [];
+        rawOverlayItems.forEach(item => {
+          if (item && item.player && !displayedOnCourtIds.has(item.player.id)) {
+            displayedOnCourtIds.add(item.player.id);
+            overlayItems.push(item);
+          }
+        });
         zonesEl.className = 'volleyball-court rounded-b-lg overflow-hidden h-[clamp(245px,42vh,390px)] relative';
         zonesEl.style.gridTemplateRows = '';
         zonesEl.innerHTML = `
@@ -3805,7 +3821,11 @@
           <div class="absolute inset-x-0 top-[40%] border-t-2 border-dashed border-white/95 pointer-events-none z-20"></div>
         ` + COURT_ZONES.map(z => {
           const rawPid = state.courtPositions[z.id];
-          const pid = getEffectiveCourtPlayerId(rotNum, z.id, rawPid);
+          let pid = getEffectiveCourtPlayerId(rotNum, z.id, rawPid);
+          if (pid && displayedOnCourtIds.has(pid)) {
+            pid = (rawPid && !displayedOnCourtIds.has(rawPid)) ? rawPid : null;
+          }
+          if (pid) displayedOnCourtIds.add(pid);
           const player = team.roster.find(p => p.id === pid);
           const isSelected = player && player.id === state.selectedPlayerId;
           const slotOverride = activeRotSlots[z.id] && activeRotSlots[z.id].positionOverride;
@@ -3838,7 +3858,7 @@
       }
 
       const benchPlayers = team.roster
-        .filter(p => !onCourtIds.includes(p.id))
+        .filter(p => !displayedOnCourtIds.has(p.id))
         .sort((a, b) => (parseInt(a.number, 10) || 0) - (parseInt(b.number, 10) || 0));
       document.getElementById('benchCount').textContent = `${benchPlayers.length} on bench`;
       const benchEl = document.getElementById('benchContainer');
@@ -3847,7 +3867,7 @@
           ? `<span class="text-xs text-slate-400 italic self-center px-2">All players are on the court</span>`
           : benchPlayers.map(p => `
             <div draggable="true" data-bench-player-id="${p.id}" ondragstart="dragPlayer(event, '${p.id}', 'BENCH')"
-                 class="player-chip bg-white text-slate-800 border-slate-200 border rounded-lg px-2.5 py-1 shadow-sm flex items-center gap-1 text-[11px] font-bold">
+                 class="player-chip touch-none bg-white text-slate-800 border-slate-200 border rounded-lg px-2.5 py-1 shadow-sm flex items-center gap-1 text-[11px] font-bold">
               <span class="opacity-60">#${p.number}</span>
               <span>${p.name}</span>
             </div>
@@ -3924,7 +3944,10 @@
         const pOut = team.roster.find(p => p.id === existingInTarget);
         clearSubReplacementForPlayer(data.playerId);
         recordSkippedSubReplacement(data.playerId, existingInTarget);
-        if (!isPlayerLibero(pIn) && !isPlayerLibero(pOut)) {
+        const rotNumForSub = normalizeLiveRotationNum(state.match.rotationNum || 1);
+        const inIsLib = isActiveLiberoInMatch(team, rotNumForSub, targetZoneId, data.playerId);
+        const outIsLib = isActiveLiberoInMatch(team, rotNumForSub, targetZoneId, existingInTarget);
+        if (!inIsLib && !outIsLib) {
           state.match.subsTaken = (state.match.subsTaken || 0) + 1;
           updateSubsTakenUI();
           showToast(`Sub recorded (Total: ${state.match.subsTaken})`);
@@ -7054,11 +7077,12 @@
     }
 
     function transferCoachControlsIfLeaving() {
-      if (!state.match || !state.match.gameId) return;
-      const mId = String(state.match.gameId).trim().toUpperCase();
+      const mId = String((state.match && state.match.gameId) || (state.currentUser && state.currentUser.matchId) || '').trim().toUpperCase();
+      const pid = state.myParticipantId || (state.currentUser && state.currentUser.participantId) || '';
+      if (!mId) return;
       if (!isGuestUser() && hasCoachControls()) {
         const otherCoach = (state.matchParticipants || []).find(
-          p => p && p.role === 'COACH' && p.participantId !== state.myParticipantId && p.online !== false
+          p => p && p.role === 'COACH' && p.participantId !== pid && p.online !== false
         );
         if (otherCoach) {
           fbDb.ref(`activeMatches/${mId}/match`).update({
@@ -7067,9 +7091,11 @@
           }).catch(() => {});
         }
       }
-      if (state.myParticipantId) {
-        fbDb.ref(`matchParticipants/${mId}/${state.myParticipantId}`).remove().catch(() => {});
-        state.matchParticipants = (state.matchParticipants || []).filter(p => p.participantId !== state.myParticipantId);
+      if (pid) {
+        const pRef = fbDb.ref(`matchParticipants/${mId}/${pid}`);
+        try { pRef.child('online').onDisconnect().cancel(); } catch (_) {}
+        pRef.remove().catch(() => {});
+        state.matchParticipants = (state.matchParticipants || []).filter(p => p.participantId !== pid);
       }
     }
 
@@ -8610,14 +8636,18 @@
         if (!playerId) return;
         const touch = e.touches[0];
         const ghost = chip.cloneNode(true);
+        ghost.classList.remove('player-chip');
         ghost.style.position = 'fixed';
+        ghost.style.left = '0px';
+        ghost.style.top = '0px';
+        ghost.style.margin = '0';
         ghost.style.zIndex = '9999';
         ghost.style.pointerEvents = 'none';
-        ghost.style.opacity = '0.92';
-        ghost.style.transform = 'translate(-50%, -50%) scale(1.08)';
-        ghost.style.boxShadow = '0 10px 25px rgba(79, 70, 229, 0.35)';
-        ghost.style.left = touch.clientX + 'px';
-        ghost.style.top = touch.clientY + 'px';
+        ghost.style.transition = 'none';
+        ghost.style.willChange = 'transform';
+        ghost.style.opacity = '0.95';
+        ghost.style.boxShadow = '0 12px 28px rgba(79, 70, 229, 0.4)';
+        ghost.style.transform = `translate3d(${touch.clientX}px, ${touch.clientY}px, 0) translate(-50%, -50%) scale(1.06)`;
         document.body.appendChild(ghost);
         dragState = { playerId, ghost };
       }, { passive: true });
@@ -8626,8 +8656,7 @@
         if (!dragState || e.touches.length !== 1) return;
         e.preventDefault();
         const touch = e.touches[0];
-        dragState.ghost.style.left = touch.clientX + 'px';
-        dragState.ghost.style.top = touch.clientY + 'px';
+        dragState.ghost.style.transform = `translate3d(${touch.clientX}px, ${touch.clientY}px, 0) translate(-50%, -50%) scale(1.06)`;
       }, { passive: false });
 
       document.addEventListener('touchend', (e) => {
