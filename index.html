@@ -525,8 +525,8 @@
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Choose Scheduled Tournament</label>
                 <select id="setupTournamentSelect" onchange="onSetupTournamentSelected(this.value)" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
               </div>
-              <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Day / Event Name <span class="font-medium normal-case text-slate-400">(or type a new tournament)</span></label>
+              <div id="setupNewEventInputWrap">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">New Tournament / Event Name</label>
                 <input type="text" id="setupEventLabel" oninput="renderScheduledMatchesBanners()" placeholder="e.g. Zoom Pool Play" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
               </div>
             </div>
@@ -1226,7 +1226,7 @@
         <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-[10px] font-extrabold uppercase">Serving</span>
       </div>
       <div id="rotationSubsList" class="space-y-2 max-h-60 overflow-y-auto"></div>
-      <div class="flex gap-2.5 pt-1">
+      <div id="rotationSubsBtnRow" class="flex gap-2.5 pt-1">
         <button onclick="skipRotationModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">Not Now</button>
         <button onclick="confirmRotationModal()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition">Confirm</button>
       </div>
@@ -2364,11 +2364,14 @@
         setOfflineMode(false);
         setSyncStatus('Live Cloud Sync', 'OK');
         if (state.match && state.match.gameId && state.myParticipantId) {
-          const pOnlineRef = fbDb.ref(`matchParticipants/${String(state.match.gameId).toUpperCase()}/${state.myParticipantId}/online`);
-          try {
-            pOnlineRef.onDisconnect().set(false);
-            pOnlineRef.set(true);
-          } catch (_) {}
+          const pNodeRef = fbDb.ref(`matchParticipants/${String(state.match.gameId).toUpperCase()}/${state.myParticipantId}`);
+          pNodeRef.once('value').then(pSnap => {
+            const pVal = pSnap.val();
+            if (pVal && pVal.participantId && pVal.name) {
+              pNodeRef.child('online').onDisconnect().set(false);
+              pNodeRef.child('online').set(true);
+            }
+          }).catch(() => {});
         }
       } else {
         _fbOfflineTimer = setTimeout(() => {
@@ -2642,28 +2645,38 @@
     function populateSetupTournamentsDropdown(team) {
       const wrap = document.getElementById('setupTournamentSelectWrap');
       const sel = document.getElementById('setupTournamentSelect');
+      const newWrap = document.getElementById('setupNewEventInputWrap');
       if (!wrap || !sel) return;
       const list = (team && Array.isArray(team.tournaments)) ? team.tournaments : [];
       if (list.length === 0) {
         wrap.classList.add('hidden');
         sel.innerHTML = '';
+        if (newWrap) newWrap.classList.remove('hidden');
         return;
       }
       wrap.classList.remove('hidden');
       const sorted = [...list].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-      sel.innerHTML = `<option value="">-- Enter a new tournament below --</option>` + sorted.map(tr =>
+      sel.innerHTML = sorted.map(tr =>
         `<option value="${tr.id}">${tr.name}${tr.date ? ' (' + tr.date + ')' : ''}${tr.location ? ' • ' + tr.location : ''}</option>`
-      ).join('');
+      ).join('') + `<option value="__NEW__">+ New Tournament</option>`;
+      onSetupTournamentSelected(sel.value);
     }
 
     function onSetupTournamentSelected(trnId) {
-      if (!trnId) return;
+      const newWrap = document.getElementById('setupNewEventInputWrap');
+      const evInput = document.getElementById('setupEventLabel');
+      const dateInput = document.getElementById('setupDate');
+      if (!trnId || trnId === '__NEW__') {
+        if (newWrap) newWrap.classList.remove('hidden');
+        if (evInput) { evInput.value = ''; evInput.focus(); }
+        renderScheduledMatchesBanners();
+        return;
+      }
+      if (newWrap) newWrap.classList.add('hidden');
       const teamId = document.getElementById('setupTeamSelect')?.value;
       const team = state.teams.find(t => t.id === teamId);
       const tr = team && Array.isArray(team.tournaments) ? team.tournaments.find(x => x.id === trnId) : null;
       if (!tr) return;
-      const evInput = document.getElementById('setupEventLabel');
-      const dateInput = document.getElementById('setupDate');
       if (evInput) evInput.value = tr.name || '';
       if (dateInput && tr.date) dateInput.value = tr.date;
       renderScheduledMatchesBanners();
@@ -2916,12 +2929,29 @@
       if (state.currentUser && state.currentUser.role === 'COACH') {
         state.myParticipantId = 'CP-' + (state.currentUser.id || state.currentUser.email);
         if (state.match.leadCoachId && state.match.leadCoachId !== state.myParticipantId) {
-          const desc = document.getElementById('coachControlModalDesc');
-          if (desc) desc.textContent = `${state.match.leadCoachName || 'Another coach'} is currently running rotations, subs, and timeouts for this match.`;
-          const errEl = document.getElementById('secondCoachCatError');
-          if (errEl) errEl.classList.add('hidden');
-          document.getElementById('coachControlModal').classList.remove('hidden');
-          refreshTakenCategoriesForGroup(state.match.gameId, 'secondCoachCat', 'secondCoachCatError', ['secondCoachJoinBtn', 'secondCoachTakeBtn']);
+          const mId = String(state.match.gameId || '').trim().toUpperCase();
+          fbDb.ref(`matchParticipants/${mId}/${state.myParticipantId}`).once('value').then(snap => {
+            const existingMe = snap.val();
+            if (existingMe && existingMe.participantId && existingMe.name && existingMe.category) {
+              // Same coach returning to the match — restore their existing categories automatically
+              state.myStatCategory = existingMe.category;
+              fbDb.ref(`matchParticipants/${mId}/${state.myParticipantId}/online`).set(true).catch(() => {});
+              applyRolePermissionsToLiveUI();
+              renderCourtAndBench();
+              renderStatFlow();
+              showToast(`Rejoined match (${getCategoryLabel(state.myStatCategory)})`);
+            } else {
+              const desc = document.getElementById('coachControlModalDesc');
+              if (desc) desc.textContent = `${state.match.leadCoachName || 'Another coach'} is currently running rotations, subs, and timeouts for this match.`;
+              const errEl = document.getElementById('secondCoachCatError');
+              if (errEl) errEl.classList.add('hidden');
+              document.getElementById('coachControlModal').classList.remove('hidden');
+              refreshTakenCategoriesForGroup(state.match.gameId, 'secondCoachCat', 'secondCoachCatError', ['secondCoachJoinBtn', 'secondCoachTakeBtn']);
+            }
+          }).catch(() => {
+            document.getElementById('coachControlModal').classList.remove('hidden');
+            refreshTakenCategoriesForGroup(state.match.gameId, 'secondCoachCat', 'secondCoachCatError', ['secondCoachJoinBtn', 'secondCoachTakeBtn']);
+          });
         } else {
           state.match.leadCoachId = state.myParticipantId;
           state.match.leadCoachName = state.currentUser.name || 'Coach';
@@ -3247,6 +3277,8 @@
         };
         persistActiveMatch();
       }
+      const rotBtnRow = document.getElementById('rotationSubsBtnRow');
+      if (rotBtnRow) rotBtnRow.classList.remove('hidden');
       document.getElementById('rotationSubsModal').classList.remove('hidden');
     }
 
@@ -4497,7 +4529,9 @@
       state.setEvents.push(event);
       syncRecordStatEvent(event);
 
-      if (!parseCategoriesList(state.myStatCategory).includes('ALL') && !state.showAllOptions) {
+      const _curCats = parseCategoriesList(state.myStatCategory);
+      const _isCompactTwoCat = !_curCats.includes('ALL') && _curCats.length <= 2 && !state.showAllOptions;
+      if (_isCompactTwoCat || !userHasCategory('HITTING_BLOCKING')) {
         state.pendingSetter = null;
         state.pendingAttackType = null;
         state.statStep = 'ROOT';
@@ -7535,7 +7569,16 @@
       // 2. Instant Participants Listener (Stat Takers count + live category reassignment)
       _fbLivePartsRef = fbDb.ref('matchParticipants/' + matchId);
       _fbLivePartsRef.on('value', snap => {
-        const list = fbObjToArr(snap.val());
+        const rawObj = snap.val() || {};
+        const list = [];
+        Object.keys(rawObj).forEach(k => {
+          const item = rawObj[k];
+          if (item && item.participantId && item.name) {
+            list.push(item);
+          } else if (hasCoachControls()) {
+            fbDb.ref(`matchParticipants/${matchId}/${k}`).remove().catch(() => {});
+          }
+        });
         state.matchParticipants = list;
         updateStatTakersButtonUI();
         if (!document.getElementById('statTakersModal').classList.contains('hidden')) {
@@ -7721,14 +7764,18 @@
       showToast('You now have Coach Controls!');
     }
 
+    let _scTimeoutInterval = null;
+    let _scLastTimeoutId = null;
+    let _scTimeoutEndsAt = 0;
+
     function syncSecondCoachReadOnlyModals(rm) {
-      // Read-only Rotation modal for second coach
+      // Read-only Rotation modal for second coach (NO buttons)
       const rotModal = document.getElementById('rotationSubsModal');
       if (rotModal) {
-        const btnRow = rotModal.querySelector('.flex.gap-2\.5');
+        const btnRow = document.getElementById('rotationSubsBtnRow');
         if (rm.isRotating && rm.rotatingPreview) {
           document.getElementById('rotationSubsTitle').textContent = rm.rotatingPreview.title || 'Rotating...';
-          document.getElementById('rotationSubsDesc').textContent = (rm.rotatingPreview.desc || '') + ' (View Only)';
+          document.getElementById('rotationSubsDesc').textContent = rm.rotatingPreview.desc || '';
           document.getElementById('rotationSubsList').innerHTML = rm.rotatingPreview.listHtml || '';
           if (btnRow) btnRow.classList.add('hidden');
           rotModal.classList.remove('hidden');
@@ -7737,19 +7784,51 @@
           rotModal.classList.add('hidden');
         }
       }
-      // Read-only Timeout modal for second coach
+      // Read-only Timeout modal for second coach (with live timer & coach notes, NO buttons)
       const toModal = document.getElementById('timeoutModal');
       if (toModal) {
         const decBtns = document.getElementById('timeoutDecisionButtons');
         const actBtns = document.getElementById('timeoutActiveButtons');
-        if (rm.timeoutPreview && rm.timeoutPreview.open) {
-          document.getElementById('timeoutTitle').textContent = rm.timeoutPreview.title || 'Timeout';
-          document.getElementById('timeoutSubtitle').textContent = (rm.timeoutPreview.subtitle || '') + ' (View Only)';
-          document.getElementById('timeoutCoachNotes').innerHTML = rm.timeoutPreview.notesHtml || '';
+        const badge = document.getElementById('timeoutTimerBadge');
+        const isOpen = Boolean((rm.timeoutPreview && rm.timeoutPreview.open) || rm.activeTimeout);
+        if (isOpen) {
+          document.getElementById('timeoutTitle').textContent = (rm.timeoutPreview && rm.timeoutPreview.title) || 'Timeout';
+          document.getElementById('timeoutCoachNotes').innerHTML = (rm.timeoutPreview && rm.timeoutPreview.notesHtml) || buildTimeoutCoachNotes();
           if (decBtns) decBtns.classList.add('hidden');
           if (actBtns) actBtns.classList.add('hidden');
+          if (rm.activeTimeout && (rm.activeTimeout.id || rm.activeTimeout.endsAt)) {
+            const tId = rm.activeTimeout.id || rm.activeTimeout.endsAt;
+            if (tId !== _scLastTimeoutId) {
+              _scLastTimeoutId = tId;
+              _scTimeoutEndsAt = Date.now() + ((Number(rm.activeTimeout.durationSec) || 30) * 1000);
+            }
+            document.getElementById('timeoutSubtitle').textContent = rm.activeTimeout.who === 'OPP'
+              ? `${state.match.opponentName} timeout — 30s`
+              : `${state.match.teamName} timeout — 30s`;
+            clearInterval(_scTimeoutInterval);
+            const tickSc = () => {
+              const sec = Math.max(0, Math.min(30, Math.ceil((_scTimeoutEndsAt - Date.now()) / 1000)));
+              if (badge) {
+                badge.textContent = `0:${sec < 10 ? '0' + sec : sec}`;
+                badge.className = sec <= 0
+                  ? 'px-4 py-2 rounded-2xl text-2xl font-extrabold tabular-nums timeout-expired-alert'
+                  : sec <= 10
+                    ? 'px-4 py-2 rounded-2xl bg-rose-600 text-white text-2xl font-extrabold tabular-nums transition-colors'
+                    : 'px-4 py-2 rounded-2xl bg-amber-500 text-white text-2xl font-extrabold tabular-nums transition-colors';
+              }
+            };
+            tickSc();
+            _scTimeoutInterval = setInterval(tickSc, 250);
+          } else {
+            clearInterval(_scTimeoutInterval);
+            _scLastTimeoutId = null;
+            document.getElementById('timeoutSubtitle').textContent = (rm.timeoutPreview && rm.timeoutPreview.subtitle) || 'Coach is reviewing timeout...';
+            if (badge) badge.className = 'hidden px-4 py-2 rounded-2xl bg-amber-500 text-white text-2xl font-extrabold tabular-nums transition-colors';
+          }
           toModal.classList.remove('hidden');
         } else {
+          clearInterval(_scTimeoutInterval);
+          _scLastTimeoutId = null;
           toModal.classList.add('hidden');
         }
       }
