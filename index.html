@@ -501,7 +501,7 @@
         <div id="setupResumeMatchesList" class="space-y-2"></div>
       </div>
 
-      <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+      <div class="glass-card rounded-3xl p-4 sm:p-8 space-y-5 overflow-hidden">
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
           <button type="button" id="setupModeNowBtn" onclick="switchSetupMode('NOW')" class="py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-sm transition">
             Start Match Now
@@ -559,9 +559,9 @@
               </div>
               <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Select Rotation</label>
-                <div class="flex items-center gap-2">
-                  <select id="setupRotationSelect" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
-                  <select id="setupStartRotNum" title="Starting Rotation" class="w-20 bg-white border border-slate-200 rounded-xl px-2 py-2.5 text-sm font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <div class="flex items-center gap-2 min-w-0">
+                  <select id="setupRotationSelect" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+                  <select id="setupStartRotNum" title="Starting Rotation" class="w-16 shrink-0 bg-white border border-slate-200 rounded-xl px-1.5 py-2.5 text-sm font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <option value="1" selected>R1</option><option value="2">R2</option><option value="3">R3</option>
                     <option value="4">R4</option><option value="5">R5</option><option value="6">R6</option>
                   </select>
@@ -571,8 +571,8 @@
 
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Opponent Name &amp; Color</label>
-              <div class="flex items-center gap-2.5">
-                <input type="text" id="setupOpponent" required placeholder="e.g. Wildcats" class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input type="text" id="setupOpponent" required placeholder="e.g. Wildcats" class="flex-1 min-w-[140px] bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500">
                 <label class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2 cursor-pointer shrink-0" title="Opponent Score Color (Required)">
                   <span class="text-[10px] font-bold uppercase text-slate-500">Color</span>
                   <input type="color" id="setupOpponentColor" oninput="onOpponentColorPicked(this)" onchange="onOpponentColorPicked(this)" class="w-6 h-6 rounded border-0 bg-transparent cursor-pointer">
@@ -3084,11 +3084,12 @@
       ['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6'].forEach(z => {
         const slot = rot[z] || {};
         if (slot.outId && slot.inId && slot.outId !== slot.inId) {
+          const effectiveOutId = getEffectiveCourtPlayerId(targetRotationNum, z, slot.outId);
           const effectiveInId = getEffectiveCourtPlayerId(targetRotationNum, z, slot.inId);
-          if (effectiveInId === slot.outId) return;
-          const pOut = team.roster.find(p => p.id === slot.outId);
+          if (effectiveInId === effectiveOutId) return;
+          const pOut = team.roster.find(p => p.id === effectiveOutId) || team.roster.find(p => p.id === slot.outId);
           const pIn = team.roster.find(p => p.id === slot.inId);
-          if (pOut && pIn) {
+          if (pOut && pIn && pOut.id !== pIn.id) {
             const isDeferredServeSub = (z === 'Z1' && slot.server === 'out');
             subs.push({
               zone: z,
@@ -3786,7 +3787,7 @@
               const isSelected = item.player.id === state.selectedPlayerId;
               const outlineColor = item.isLibero ? '#facc15' : primaryColor;
               return `
-                <div draggable="true" ondragstart="state.draggingFreePlayerId='${item.player.id}'; dragPlayer(event, '${item.player.id}', '${item.zoneId || 'OVERLAY'}');" ondragover="event.preventDefault(); event.stopPropagation();" ondrop="dropSubOntoOverlayChip(event, '${item.player.id}', '${item.zoneId || ''}')" onclick="selectPlayer('${item.player.id}')"
+                <div draggable="true" data-court-player-id="${item.player.id}" data-court-zone="${item.zoneId || ''}" ondragstart="state.draggingFreePlayerId='${item.player.id}'; dragPlayer(event, '${item.player.id}', '${item.zoneId || 'OVERLAY'}');" ondragover="event.preventDefault(); event.stopPropagation();" ondrop="dropSubOntoOverlayChip(event, '${item.player.id}', '${item.zoneId || ''}')" onclick="selectPlayer('${item.player.id}')"
                      style="left: ${item.x}%; top: ${item.y}%; transform: translate(-50%, -50%); border-color: ${outlineColor};"
                      class="player-chip ${isSelected ? 'selected-on-court bg-brand-600 text-white' : 'bg-white text-slate-900'} absolute z-20 rounded-xl w-[86px] sm:w-[106px] h-[50px] sm:h-[54px] px-2 py-1 shadow-md flex flex-col items-center justify-center border-2">
                   <span class="text-xs font-extrabold leading-none">#${item.player.number}</span>
@@ -3818,7 +3819,7 @@
           const rowAlignClass = isFrontRow ? 'items-center justify-center pb-3' : 'items-center justify-center pt-3';
 
           return `
-            <div class="court-zone relative z-10 flex ${rowAlignClass} px-1.5"
+            <div class="court-zone relative z-10 flex ${rowAlignClass} px-1.5" data-drop-zone="${z.id}"
                  ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropToZone(event, '${z.id}')">
               ${player ? `
                 <div draggable="true" ondragstart="dragPlayer(event, '${player.id}', '${z.id}')" onclick="selectPlayer('${player.id}')"
@@ -3845,8 +3846,8 @@
         benchEl.innerHTML = benchPlayers.length === 0
           ? `<span class="text-xs text-slate-400 italic self-center px-2">All players are on the court</span>`
           : benchPlayers.map(p => `
-            <div draggable="true" ondragstart="dragPlayer(event, '${p.id}', 'BENCH')" onclick="selectPlayer('${p.id}')"
-                 class="player-chip ${p.id === state.selectedPlayerId ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-800 border-slate-200'} border rounded-lg px-2.5 py-1 shadow-sm flex items-center gap-1 text-[11px] font-bold">
+            <div draggable="true" data-bench-player-id="${p.id}" ondragstart="dragPlayer(event, '${p.id}', 'BENCH')"
+                 class="player-chip bg-white text-slate-800 border-slate-200 border rounded-lg px-2.5 py-1 shadow-sm flex items-center gap-1 text-[11px] font-bold">
               <span class="opacity-60">#${p.number}</span>
               <span>${p.name}</span>
             </div>
@@ -3922,10 +3923,13 @@
         const pIn = team.roster.find(p => p.id === data.playerId);
         const pOut = team.roster.find(p => p.id === existingInTarget);
         clearSubReplacementForPlayer(data.playerId);
+        recordSkippedSubReplacement(data.playerId, existingInTarget);
         if (!isPlayerLibero(pIn) && !isPlayerLibero(pOut)) {
           state.match.subsTaken = (state.match.subsTaken || 0) + 1;
           updateSubsTakenUI();
           showToast(`Sub recorded (Total: ${state.match.subsTaken})`);
+        } else {
+          showToast('Libero subbed in!');
         }
       }
       state.courtPositions[targetZoneId] = data.playerId;
@@ -3952,6 +3956,14 @@
     }
 
     function selectPlayer(playerId) {
+      if (!(isGuestUser() && state.isOffline)) {
+        const rotNum = normalizeLiveRotationNum((state.match && state.match.rotationNum) || 1);
+        const onCourt = Object.keys(state.courtPositions || {}).some(z => {
+          const raw = state.courtPositions[z];
+          return raw === playerId || getEffectiveCourtPlayerId(rotNum, z, raw) === playerId;
+        });
+        if (!onCourt) return;
+      }
       if (isStatFlowLockedToPlayer() && state.selectedPlayerId && state.selectedPlayerId !== playerId && state.statStep !== 'IN_PLAY_ACTIONS' && state.statStep !== 'ATTACK_TYPE') {
         showToast('Finish your current selection before switching players.');
         return;
@@ -7042,16 +7054,22 @@
     }
 
     function transferCoachControlsIfLeaving() {
-      if (isGuestUser() || !state.match || !state.match.gameId || !hasCoachControls()) return;
-      const otherCoach = (state.matchParticipants || []).find(
-        p => p && p.role === 'COACH' && p.participantId !== state.myParticipantId && p.online !== false
-      );
-      if (otherCoach) {
-        const mId = String(state.match.gameId).trim().toUpperCase();
-        fbDb.ref(`activeMatches/${mId}/match`).update({
-          leadCoachId: otherCoach.participantId,
-          leadCoachName: otherCoach.name || 'Coach'
-        }).catch(() => {});
+      if (!state.match || !state.match.gameId) return;
+      const mId = String(state.match.gameId).trim().toUpperCase();
+      if (!isGuestUser() && hasCoachControls()) {
+        const otherCoach = (state.matchParticipants || []).find(
+          p => p && p.role === 'COACH' && p.participantId !== state.myParticipantId && p.online !== false
+        );
+        if (otherCoach) {
+          fbDb.ref(`activeMatches/${mId}/match`).update({
+            leadCoachId: otherCoach.participantId,
+            leadCoachName: otherCoach.name || 'Coach'
+          }).catch(() => {});
+        }
+      }
+      if (state.myParticipantId) {
+        fbDb.ref(`matchParticipants/${mId}/${state.myParticipantId}`).remove().catch(() => {});
+        state.matchParticipants = (state.matchParticipants || []).filter(p => p.participantId !== state.myParticipantId);
       }
     }
 
@@ -8579,6 +8597,70 @@
         fbDb.ref().update(updates).catch(() => {});
       }).catch(() => {});
     }
+
+    // ==================== TOUCH DRAG-AND-DROP FOR PHONES & TABLETS ====================
+    (function initTouchSubDrag() {
+      let dragState = null;
+
+      document.addEventListener('touchstart', (e) => {
+        if (!hasCoachControls()) return;
+        const chip = e.target && e.target.closest ? e.target.closest('[data-bench-player-id]') : null;
+        if (!chip || e.touches.length !== 1) return;
+        const playerId = chip.getAttribute('data-bench-player-id');
+        if (!playerId) return;
+        const touch = e.touches[0];
+        const ghost = chip.cloneNode(true);
+        ghost.style.position = 'fixed';
+        ghost.style.zIndex = '9999';
+        ghost.style.pointerEvents = 'none';
+        ghost.style.opacity = '0.92';
+        ghost.style.transform = 'translate(-50%, -50%) scale(1.08)';
+        ghost.style.boxShadow = '0 10px 25px rgba(79, 70, 229, 0.35)';
+        ghost.style.left = touch.clientX + 'px';
+        ghost.style.top = touch.clientY + 'px';
+        document.body.appendChild(ghost);
+        dragState = { playerId, ghost };
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!dragState || e.touches.length !== 1) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        dragState.ghost.style.left = touch.clientX + 'px';
+        dragState.ghost.style.top = touch.clientY + 'px';
+      }, { passive: false });
+
+      document.addEventListener('touchend', (e) => {
+        if (!dragState) return;
+        const { playerId, ghost } = dragState;
+        dragState = null;
+        if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+        const touch = e.changedTouches && e.changedTouches[0];
+        if (!touch) return;
+        const el = document.elementFromPoint(touch.clientX, touch.clientY);
+        if (!el) return;
+
+        const fakeEvent = {
+          preventDefault() {},
+          stopPropagation() {},
+          currentTarget: { classList: { remove() {} } },
+          dataTransfer: { getData: () => JSON.stringify({ playerId, fromZone: 'BENCH' }) }
+        };
+
+        const overlayChip = el.closest('[data-court-player-id]');
+        if (overlayChip) {
+          const targetPid = overlayChip.getAttribute('data-court-player-id');
+          const targetZone = overlayChip.getAttribute('data-court-zone') || '';
+          dropSubOntoOverlayChip(fakeEvent, targetPid, targetZone);
+          return;
+        }
+        const homeZone = el.closest('[data-drop-zone]');
+        if (homeZone) {
+          const zId = homeZone.getAttribute('data-drop-zone');
+          if (zId) dropToZone(fakeEvent, zId);
+        }
+      }, { passive: true });
+    })();
 
     function initApp() {
       const saved = readSessionPointer();
